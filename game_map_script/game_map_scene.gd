@@ -46,6 +46,8 @@ var current_hint_index: int = 0
 var hints: Array[String] = [
 ]
 
+var robot_api = preload("res://game_api/robot_api.gd").new()
+
 # =================== functions ======================================
 
 ## Called when the node enters the scene tree.
@@ -105,6 +107,25 @@ func show_damaged_robot() -> void:
 	if mc_sprite.sprite_frames.has_animation(&"damaged"):
 		mc_sprite.play(&"damaged")
 
+
+func _on_running_changed(running: bool) -> void:
+	if not running:
+		robot_api.stop()
+
+func _on_execution_failed(error: Dictionary) -> void:
+	var line := int(error.get("line", 0))
+	var location := "Line %d: " % line if line > 0 else ""
+	HintLabel.text = location + str(error.get("name", "Error")) + ": " + str(error.get("message", "Unknown error"))
+	code_error.emit(line)
+
+func _on_execution_finished() -> void:
+	HintLabel.text = "Program finished."
+
+func _on_execution_cancelled() -> void:
+	HintLabel.text = "Stopped."
+
+func _on_mc_bumped_wall() -> void:
+	warning_raised.emit("Bumped Into Wall!")
 
 ## =================== Helper Functions ====================
 

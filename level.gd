@@ -117,6 +117,8 @@ const LEVEL_PATHS := {
 	13: "res://game_map_scenes/game_map_scene_search_sort.tscn",
 	14: "res://game_map_scenes/game_map_scene_search_sort.tscn",
 	15: "res://game_map_scenes/game_map_scene_search_sort.tscn",
+
+	16: "res://game_map_scenes/game_map_scene_hanoi_tower.tscn",
 	
 	20: "res://game_map_scenes/game_map_scene_maze_exploration.tscn",
 }
@@ -135,6 +137,8 @@ const LEVEL_SCRIPT_PATHS: Dictionary = {
 	13: "res://game_map_script/game_map_scene_bubble_sort.gd",
 	14: "res://game_map_script/game_map_scene_quick_sort.gd",
 	15: "res://game_map_script/game_map_scene_min_subarray.gd",
+
+	16: "res://game_map_script/game_map_scene_hanoi_tower.gd",
 	
 	20: "res://game_map_script/game_map_scene_maze_exploration.gd",
 }
@@ -294,7 +298,7 @@ def bubble_sort(array):
         for j in range(0, n - i - 1):
             if array[j] > array[j + 1]:
                 # Swap if the element is greater than the next
-                array[j], array[j + 1] = array[j + 1], array[j]
+                array.swap(j, j + 1)
                 swapped = True
         # If no swaps occurred, the array is already sorted
         if not swapped:

@@ -23,8 +23,6 @@ var array_values: Array[int] = []
 # for storing list of coordinate the robot should goto, when it Get/Set an Array Element
 var goto_coordinates: Array[Vector2] = []
 
-var robot_api = preload("res://game_api/robot_api.gd").new()
-
 ## Called when the node enters the scene tree.
 ## all setup is deferred to [method setup], which is
 ## called by the [Level] UI after this node is added as a child.
@@ -217,25 +215,6 @@ func _on_call_requested(method: String, args: Array, request_id: int, ticket: in
 			stop_code() # 立即终止 Python 代码运行
 			
 	compiler.reply(request_id, ticket, result.get("value"), result.get("error", ""))
-
-func _on_running_changed(running: bool) -> void:
-	if not running:
-		robot_api.stop()
-
-func _on_execution_failed(error: Dictionary) -> void:
-	var line := int(error.get("line", 0))
-	var location := "Line %d: " % line if line > 0 else ""
-	HintLabel.text = location + str(error.get("name", "Error")) + ": " + str(error.get("message", "Unknown error"))
-	code_error.emit(line)
-
-func _on_execution_finished() -> void:
-	HintLabel.text = "Program finished."
-
-func _on_execution_cancelled() -> void:
-	HintLabel.text = "Stopped."
-
-func _on_mc_bumped_wall() -> void:
-	warning_raised.emit("Bumped Into Wall!")
 
 func _on_array_get_item(index: int) -> void:
 	mc_body.get_array_element()

@@ -108,23 +108,3 @@ func _on_call_requested(method: String, args: Array, request_id: int, ticket: in
 		stop_code()
 
 	compiler.reply(request_id, ticket, result.get("value"), result.get("error", ""))
-
-func _on_running_changed(running: bool) -> void:
-	if not running:
-		robot_api.stop()
-
-func _on_execution_failed(error: Dictionary) -> void:
-	var line := int(error.get("line", 0))
-	var location := "Line %d: " % line if line > 0 else ""
-	HintLabel.text = location + str(error.get("name", "Error")) + ": " + str(error.get("message", "Unknown error"))
-	code_error.emit(line)
-
-func _on_execution_finished() -> void:
-	HintLabel.text = "Program finished."
-
-func _on_execution_cancelled() -> void:
-	HintLabel.text = "Stopped."
-
-func _on_mc_bumped_wall() -> void:
-	warning_raised.emit("Bumped Into Wall!")
-	

@@ -17,6 +17,8 @@ var max_array_swap: int		# this is for Limiting Max number of Swap to the array,
 var body: mcBody
 var target_body: mcBody
 
+var hanoi_scene: Node2D = null
+
 # when initializing robot_api for target_bodies, use the setter function, DO NOT directly set value for this!!!
 var _target_bodies: Array[mcBody]
 var _target_bodies_collected: Array[bool] = []
@@ -61,10 +63,62 @@ func begin_run() -> void:
 
 func stop() -> void:
 	_generation += 1
-	body.cancel_pending_movement()
+	
+	if body != null:
+		body.cancel_pending_movement()
+		
+	if hanoi_scene != null:
+		hanoi_scene.cancel_pending_animation()
 
 
-func dispatch(method: String, args: Array) -> Dictionary:
+func dispatch(method: String, args: Array) -> Dictionary:	
+	#=====================================================
+	#section for general Functions
+	
+	# private function, should NOT be used by players
+	if method == "_wait":
+		var expected_num_of_param = [0, 1] # 0 or 1 argument is OK
+		if not args.size() in expected_num_of_param:
+			return _err_arg_count(args.size(), expected_num_of_param)
+		
+		if args.size() == 1:
+			# when has input param for WAITING_TIME
+			if not (typeof(args[0]) in [TYPE_INT, TYPE_FLOAT]):
+				return {"error": "enter a number!"}
+				
+			if args[0] < 0:
+				return {"error": "enter positive waiting Time!!!"}
+				
+			# the await here uses "body", but it can also use any Node in the game node tree
+			await body.get_tree().create_timer(args[0]).timeout	
+		else:
+			const DEFAULT_WAIT_TIME: int = 1
+			await body.get_tree().create_timer(DEFAULT_WAIT_TIME).timeout	
+		
+		return {"value": true}	
+
+	#=====================================================
+	# Route the method calls for each class
+	# get prefix of method ("robot.move_right" → "robot")
+	var dot := method.find(".")
+	if dot == -1:
+		return {"error": "Unknown game API: " + method}
+	var prefix := method.substr(0, dot)
+	
+	match prefix:
+		"robot":
+			return await _dispatch_robot(method, args)
+		"array":
+			return await _dispatch_array(method, args)
+		"tower":
+			return await _dispatch_tower(method, args)
+		_:
+			return {"error": "Unknown game API: " + method}
+		
+func _dispatch_robot(method: String, args: Array) -> Dictionary:
+	if body == null:
+		return {"error": "Robot API is not available in the current level."}
+	
 	if method == "robot.target_reached" and args.is_empty():
 		var expected_num_of_param = 0
 		if args.size() != expected_num_of_param:
@@ -252,10 +306,50 @@ func dispatch(method: String, args: Array) -> Dictionary:
 				"value": false,		# indicate losing
 				"error": "Weak point missed! Your sum is %d" % current_sum
 			}
-		
-
+			
 	#=====================================================
+	# Section Below is for robot.move_xxxx()
+	var direction_name := method.trim_prefix("robot.move_")
 	
+	if not method.begins_with("robot.move_") or not DIRECTIONS.has(direction_name):
+		return {"error": "Unknown game API: " + method}
+	
+	var expected_num_of_param = 1
+	if args.size() != expected_num_of_param:
+		return _err_arg_count(args.size(), expected_num_of_param)
+
+	if not (args[0] is int or args[0] is float):
+		return {"error": "steps must be an integer"}
+	
+	var count := float(args[0])
+	
+	if not is_finite(count) or count != floor(count) or count < 0 or count > 100:
+		return {"error": "steps must be an integer between 0 and 100"}
+		
+	
+	var ticket := _generation
+	
+	for index in range(int(count)):
+		if ticket != _generation:
+			return {"error": "Execution cancelled"}
+	
+		if steps_used >= max_movement_steps:
+			return {"error": "Movement limit exceeded ({0} steps per run)".format([max_movement_steps])}
+	
+		steps_used += 1
+	
+		var moved := await body.tile_movement(Vector2(DIRECTIONS[direction_name]))
+	
+		if ticket != _generation:
+			return {"error": "Execution cancelled"}
+	
+		if not moved:
+			return {"value": false}
+	
+	return {"error": "Unknown robot API: " + method}
+
+func _dispatch_array(method: String, args: Array) -> Dictionary:
+	#=====================================================
 	#section for "array"
 	
 	if method == "array.__getitem__":
@@ -325,75 +419,32 @@ func dispatch(method: String, args: Array) -> Dictionary:
 		array_swap_item.emit(idx1, idx2)
 		return {"value": true}
 		
-	
-	#=====================================================
-	
-	#section for general Functions
-		
-	# private function, should NOT be used by players
-	if method == "_wait":
-		var expected_num_of_param = [0, 1] # 0 or 1 argument is OK
-		if not args.size() in expected_num_of_param:
-			return _err_arg_count(args.size(), expected_num_of_param)
-		
-		if args.size() == 1:
-			# when has input param for WAITING_TIME
-			if not (typeof(args[0]) in [TYPE_INT, TYPE_FLOAT]):
-				return {"error": "enter a number!"}
-				
-			if args[0] < 0:
-				return {"error": "enter positive waiting Time!!!"}
-				
-			# the await here uses "body", but it can also use any Node in the game node tree
-			await body.get_tree().create_timer(args[0]).timeout	
-		else:
-			const DEFAULT_WAIT_TIME: int = 1
-			await body.get_tree().create_timer(DEFAULT_WAIT_TIME).timeout	
-		
-		return {"value": true}	
-		
-		
-	#=====================================================
-	# Section Below is for robot.move_xxxx()
-	
-	var direction_name := method.trim_prefix("robot.move_")
-	
-	if not method.begins_with("robot.move_") or not DIRECTIONS.has(direction_name):
-		return {"error": "Unknown game API: " + method}
-	
-	var expected_num_of_param = 1
-	if args.size() != expected_num_of_param:
-		return _err_arg_count(args.size(), expected_num_of_param)
+	return {"error": "Unknown robot API: " + method}
 
-	if not (args[0] is int or args[0] is float):
-		return {"error": "steps must be an integer"}
+func _dispatch_tower(method: String, args: Array) -> Dictionary:
+	if hanoi_scene == null:
+		return {"error": "Tower API is not available in the current level."}
 	
-	var count := float(args[0])
-	
-	if not is_finite(count) or count != floor(count) or count < 0 or count > 100:
-		return {"error": "steps must be an integer between 0 and 100"}
-
-	
-	var ticket := _generation
-	
-	for index in range(int(count)):
+	if method == "tower.move_disk":
+		if args.size() != 2:
+			return _err_arg_count(2, args.size())
+		if not (args[0] is int or args[0] is float) or not (args[1] is int or args[1] is float):
+			return {"error": "Peg indices must be numbers"}
+		if (args[0] is float and args[0] != floor(args[0])) or (args[1] is float and args[1] != floor(args[1])):
+			return {"error": "Peg indices must be integers"}
+		
+		#const valid_peg_indices := [0, 1, 2]
+		#if (not args[0] in valid_peg_indices or not args[0] in valid_peg_indices):
+			#return {"error": "Peg indices must be 0, 1, or 2"}
+		
+		var ticket := _generation
+		var result: Dictionary = await hanoi_scene.move_disk(int(args[0]), int(args[1]))
+		
 		if ticket != _generation:
 			return {"error": "Execution cancelled"}
+		return result
 	
-		if steps_used >= max_movement_steps:
-			return {"error": "Movement limit exceeded ({0} steps per run)".format([max_movement_steps])}
-	
-		steps_used += 1
-	
-		var moved := await body.tile_movement(Vector2(DIRECTIONS[direction_name]))
-	
-		if ticket != _generation:
-			return {"error": "Execution cancelled"}
-	
-		if not moved:
-			return {"value": false}
-	
-	return {"value": true}
+	return {"error": "Unknown tower API: " + method}
 
 
 #=====================================================

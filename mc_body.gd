@@ -57,7 +57,6 @@ func tile_movement(direction: Vector2) -> bool:
 	var ticket := _movement_generation
 	var target_cell := get_cell() + Vector2i(direction)
 	
-	
 	# if target cell isnt placed as a ground level tile 
 	if tiles.get_cell_source_id(target_cell)==-1: 
 		## Adding bump animation.

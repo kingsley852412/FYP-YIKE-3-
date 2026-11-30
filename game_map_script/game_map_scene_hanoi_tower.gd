@@ -1,12 +1,14 @@
 extends GameMapScene
 
-@export var num_disks: int = 3
+@export var num_disks: int = 4
 @export var peg_x_positions: Array[float] = [200.0, 500.0, 800.0]
+
 @export var disk_base_y: float = 400.0
 @export var disk_height: float = 30.0          # 每个 disk 的视觉高度
 
 @export var min_disk_width: float = 60.0       # disk 0（最小）的宽度
 @export var max_disk_width: float = 180.0      # disk n-1（最大）的宽度
+
 @export var disk_color_a: Color = Color(0.9, 0.4, 0.4)
 @export var disk_color_b: Color = Color(0.4, 0.7, 0.9)
 
@@ -29,39 +31,7 @@ func _ready() -> void:
 	compiler.execution_finished.connect(_on_execution_finished)
 	compiler.execution_cancelled.connect(_on_execution_cancelled)
 	
-	robot_api.hanoi_scene = self
-	
-	# ⬇⬇ 测试用：延迟 1 秒后开始播放一段移动序列 ⬇⬇
-	_run_test_animation()
-
-## 完整测试序列：把 3 个盘子从 peg 0 移到 peg 2
-func _run_test_animation() -> void:
-	# 等 1 秒让场景完全加载（避免和 setup() 的 level_reset 抢时序）
-	await get_tree().create_timer(1.0).timeout
-	
-	print("=== Test Animation Start ===")
-	
-	# 3 盘的经典解：0 → 2（共 7 步）
-	var moves := [
-		[0, 2],   # disk 0: peg 0 → peg 2
-		[0, 1],   # disk 1: peg 0 → peg 1
-		[2, 1],   # disk 0: peg 2 → peg 1
-		[0, 2],   # disk 2: peg 0 → peg 2
-		[1, 0],   # disk 0: peg 1 → peg 0
-		[1, 2],   # disk 1: peg 1 → peg 2
-		[0, 2],   # disk 0: peg 0 → peg 2
-	]
-	
-	for move in moves:
-		var result: Dictionary = await move_disk(move[0], move[1])
-		if result.has("error"):
-			print("ERROR: ", result["error"])
-			return
-		print("Moved from %d to %d, completed=%s" % [move[0], move[1], result.get("completed", false)])
-		if result.get("completed", false):
-			print("=== Puzzle Solved! ===")
-			break
-	
+	robot_api.hanoi_scene = self	
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
@@ -93,10 +63,17 @@ func execute_code(code_text: String) -> void:
 	HintLabel.text = "Running..."
 	compiler.run_code(code_text, {
 		"num_disks": disk_nodes.size(),
+		"tower": null,
 	})
 
 func _on_call_requested(method: String, args: Array, request_id: int, ticket: int) -> void:
 	var result: Dictionary = await robot_api.dispatch(method, args)
+	
+	if result.has("completed"):
+		if result["completed"]:
+			level_completed.emit()
+			stop_code()		# when disks all goes to Right pillar, End Level
+			
 	compiler.reply(request_id, ticket, result.get("value"), result.get("error", ""))
 
 #===========================================
@@ -107,22 +84,18 @@ func _create_disks() -> void:
 		var disk := Node2D.new()
 		disk.name = "Disk_%d" % i
 		
-		# 使用 Polygon2D 绘制矩形，彻底摆脱 Control 的布局问题
-		var poly := Polygon2D.new()
+		# 用 ColorRect 作为盘子的视觉
+		var rect := ColorRect.new()
 		var width: float = lerp(min_disk_width, max_disk_width, float(i) / max(num_disks - 1, 1))
-		var half_w := width / 2.0
-		var half_h := (disk_height - 2) / 2.0
+		var height: float = disk_height - 2
 		
-		# 定义矩形的四个顶点（居中于原点）
-		poly.polygon = PackedVector2Array([
-			Vector2(-half_w, -half_h),
-			Vector2(half_w, -half_h),
-			Vector2(half_w, half_h),
-			Vector2(-half_w, half_h)
-		])
-		poly.color = disk_color_a if i % 2 == 0 else disk_color_b
+		rect.size = Vector2(width, height)
+		rect.position = Vector2(-width / 2.0, -height / 2.0) # 绝对居中
 		
-		disk.add_child(poly)
+		# 奇偶交替颜色，好看
+		rect.color = disk_color_a if i % 2 == 0 else disk_color_b
+		disk.add_child(rect)
+		
 		add_child(disk)
 		disk_nodes.append(disk)
 
@@ -163,13 +136,8 @@ func _animate_move(disk: int, to_p: int, to_stack_index: int) -> void:
 	var disk_node: Node2D = disk_nodes[disk]
 	var target_pos := _grid_position(to_p, to_stack_index)
 	
-	# ⬇⬇ 核心修复：动态调整图层 ⬇⬇
-	# 在目标柱子上，越靠下的盘子（stack_index 越小），z_index 越低（被压在下面）
-	# 我们把基础 z_index 设为 10，每高一层加 1
-	disk_node.z_index = 10 + to_stack_index
-	
-	var lift_y := disk_node.global_position.y - 100.0
-	var lift_pos := Vector2(disk_node.global_position.x, lift_y)
+	var lift_y := disk_node.position.y - 100.0 
+	var lift_pos := Vector2(disk_node.position.x, lift_y)
 	var above_pos := Vector2(target_pos.x, lift_y)
 	
 	if disk_tween != null and disk_tween.is_valid():
@@ -177,9 +145,11 @@ func _animate_move(disk: int, to_p: int, to_stack_index: int) -> void:
 	disk_tween = create_tween()
 	disk_tween.set_trans(Tween.TRANS_SINE)
 	disk_tween.set_ease(Tween.EASE_IN_OUT)
-	disk_tween.tween_property(disk_node, "global_position", lift_pos, 0.15)
-	disk_tween.tween_property(disk_node, "global_position", above_pos, 0.25)
-	disk_tween.tween_property(disk_node, "global_position", target_pos, 0.15)
+	
+	# ⬇⬇ Tween 的 "position" 属性也是局部的 ⬇⬇
+	disk_tween.tween_property(disk_node, "position", lift_pos, 0.15)
+	disk_tween.tween_property(disk_node, "position", above_pos, 0.25)
+	disk_tween.tween_property(disk_node, "position", target_pos, 0.15)
 	
 	var ticket := _anim_generation
 	while disk_tween != null and disk_tween.is_running():
@@ -201,33 +171,22 @@ func _grid_position(peg: int, stack_index: int) -> Vector2:
 	var y: float = disk_base_y - stack_index * disk_height
 	return Vector2(x, y)
 	
+# ===== 重置 =====
 func reset_hanoi() -> void:
 	cancel_pending_animation()
 	_hanoi_pegs = [[], [], []]
+	# 所有 disk 在 peg 0，大的在底（先 push n-1，最后 push 0）
 	for i in range(num_disks - 1, -1, -1):
 		_hanoi_pegs[0].append(i)
 	
 	# 视觉归位
 	for i in range(disk_nodes.size()):
 		var stack_index: int = (num_disks - 1) - i
-		disk_nodes[i].global_position = _grid_position(0, stack_index)
-		# ⬇⬇ 同步层级，保证金字塔视觉效果 ⬇⬇
-		disk_nodes[i].z_index = 10 + stack_index
-		
-## 自动生成或调整柱子的位置，使其与 peg_x_positions 对齐
+		disk_nodes[i].position = _grid_position(0, stack_index)
+
 func _setup_pegs() -> void:
-	var base_y: float = disk_base_y + disk_height
+	var base_y: float = disk_base_y + (disk_height - 2.0) / 2.0 
 	
 	for i in range(_pegs_nodes.size()):
-		var peg_node = _pegs_nodes[i]
-		
-		# 强制对齐
-		peg_node.global_position = Vector2(peg_x_positions[i], base_y)
-		
-		# ⬇️ 打印它的真实类型和位置，运行后去控制台看！
-		print("Peg %d | Class: %s | Global Pos: %s | Local Pos: %s" % [
-			i, 
-			peg_node.get_class(), 
-			peg_node.global_position, 
-			peg_node.position
-		])
+		var peg_node:Node2D = _pegs_nodes[i]
+		peg_node.position = Vector2(peg_x_positions[i], base_y)

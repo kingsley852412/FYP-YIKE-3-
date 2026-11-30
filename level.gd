@@ -377,6 +377,19 @@ for w in range(num_of_walls):
 	print(f"Wall {w}: Weak point from index {best_start} to {best_end}, Sum: {min_sum}")
     robot.breakthrough(best_start, best_end)
 """,
+
+	16: """# Tower of Hanoi
+# move all disks to the Right Pillar!
+# move disks 1 by 1, Never stack Big disk on Small disk!
+
+def hanoi(n, source, target, auxiliary):
+    if n == 0:
+        return
+    hanoi(n - 1, source, auxiliary, target)
+    tower.move(source, target)
+    hanoi(n - 1, auxiliary, target, source)
+
+hanoi(num_disks, 0, 2, 1)""",
 	
 	20: """# MEDIUM FINAL — MAZE EXPLORATION
 # The robot can only observe its current cell
@@ -806,12 +819,14 @@ func _on_code_error(line: int) -> void:
 
 func _on_level_completed() -> void:
 	await get_tree().create_timer(LEVEL_COMPLETED_WAIT_TIME).timeout
+	_hide_all_windows()
 	confirm_modal.show()
 	
 func _on_level_failed(fail_message: String) -> void:
 	game_map_scene.show_damaged_robot()
 	await get_tree().create_timer(LEVEL_FAILED_WAIT_TIME).timeout
 	retry_modal.set_message_text(fail_message)
+	_hide_all_windows()
 	retry_modal.show()
 
 func reset_code_input(selected_level: int) -> void:
@@ -883,3 +898,8 @@ func _on_toggle_all_button_pressed() -> void:
 	# toggle visibility for All Windows
 	for window in all_windows:
 		window.visible = target_visibility
+
+func _hide_all_windows() -> void:
+	code_window.hide()
+	hint_window.hide()
+	output_window.hide()

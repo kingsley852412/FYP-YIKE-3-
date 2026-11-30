@@ -193,6 +193,19 @@ class CustomList(list):
         self._channel.call("array.__setitem__", [index, value])
         super().__setitem__(index, value)
 
+
+class Tower:
+    def __init__(self, channel):
+        self._channel = channel
+
+    def move(self, from_pillar, to_pillar):
+        if type(from_pillar) is not int or type(to_pillar) is not int:
+            raise TypeError("pillar index must be an integer")
+        if not (0 <= from_pillar <= 2 and 0 <= to_pillar <= 2):
+            raise ValueError("pillar index must be 0, 1, or 2")
+        return self._channel.call("tower.move", [from_pillar, to_pillar])
+
+
 def check_source(source):
     if not source.strip():
         raise SyntaxError("Please enter some Python code")
@@ -276,6 +289,9 @@ def execute(source, channel, max_steps=100000, max_output=16000, init_data = Non
                 assert goto_coordinates != None, "We forget to put \"_goto_coordinates\" in the init_data Dict!"
                 
                 namespace['array'] = CustomList(init_data['array'], channel = channel, positions = goto_coordinates)
+
+            elif key == 'tower':      # array to be used by player, initializes CustomList
+                namespace['tower'] = Tower(channel)
 
             # non-special case, just initalize as normally as normal data types
             else:

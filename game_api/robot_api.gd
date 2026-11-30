@@ -425,7 +425,7 @@ func _dispatch_tower(method: String, args: Array) -> Dictionary:
 	if hanoi_scene == null:
 		return {"error": "Tower API is not available in the current level."}
 	
-	if method == "tower.move_disk":
+	if method == "tower.move":
 		if args.size() != 2:
 			return _err_arg_count(2, args.size())
 		if not (args[0] is int or args[0] is float) or not (args[1] is int or args[1] is float):

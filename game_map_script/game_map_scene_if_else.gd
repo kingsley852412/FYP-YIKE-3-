@@ -8,7 +8,6 @@ extends GameMapScene
 
 ## The goal marker the player must move [member mc_body] onto.
 @onready var target_body: mcBody = $TargetBody
-var robot_api = preload("res://game_api/robot_api.gd").new()
 
 ## Called when the node enters the scene tree.
 ## Intentionally empty — all setup is deferred to [method setup], which is

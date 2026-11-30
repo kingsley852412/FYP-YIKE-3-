@@ -117,6 +117,8 @@ const LEVEL_PATHS := {
 	13: "res://game_map_scenes/game_map_scene_search_sort.tscn",
 	14: "res://game_map_scenes/game_map_scene_search_sort.tscn",
 	15: "res://game_map_scenes/game_map_scene_search_sort.tscn",
+
+	16: "res://game_map_scenes/game_map_scene_hanoi_tower.tscn",
 	
 	20: "res://game_map_scenes/game_map_scene_maze_exploration.tscn",
 }
@@ -135,6 +137,8 @@ const LEVEL_SCRIPT_PATHS: Dictionary = {
 	13: "res://game_map_script/game_map_scene_bubble_sort.gd",
 	14: "res://game_map_script/game_map_scene_quick_sort.gd",
 	15: "res://game_map_script/game_map_scene_min_subarray.gd",
+
+	16: "res://game_map_script/game_map_scene_hanoi_tower.gd",
 	
 	20: "res://game_map_script/game_map_scene_maze_exploration.gd",
 }
@@ -294,7 +298,7 @@ def bubble_sort(array):
         for j in range(0, n - i - 1):
             if array[j] > array[j + 1]:
                 # Swap if the element is greater than the next
-                array[j], array[j + 1] = array[j + 1], array[j]
+                array.swap(j, j + 1)
                 swapped = True
         # If no swaps occurred, the array is already sorted
         if not swapped:
@@ -373,6 +377,19 @@ for w in range(num_of_walls):
 	print(f"Wall {w}: Weak point from index {best_start} to {best_end}, Sum: {min_sum}")
     robot.breakthrough(best_start, best_end)
 """,
+
+	16: """# Tower of Hanoi
+# move all disks to the Right Pillar!
+# move disks 1 by 1, Never stack Big disk on Small disk!
+
+def hanoi(n, source, target, auxiliary):
+    if n == 0:
+        return
+    hanoi(n - 1, source, auxiliary, target)
+    tower.move(source, target)
+    hanoi(n - 1, auxiliary, target, source)
+
+hanoi(num_disks, 0, 2, 1)""",
 	
 	20: """# MEDIUM FINAL — MAZE EXPLORATION
 # The robot can only observe its current cell
@@ -802,12 +819,14 @@ func _on_code_error(line: int) -> void:
 
 func _on_level_completed() -> void:
 	await get_tree().create_timer(LEVEL_COMPLETED_WAIT_TIME).timeout
+	_hide_all_windows()
 	confirm_modal.show()
 	
 func _on_level_failed(fail_message: String) -> void:
 	game_map_scene.show_damaged_robot()
 	await get_tree().create_timer(LEVEL_FAILED_WAIT_TIME).timeout
 	retry_modal.set_message_text(fail_message)
+	_hide_all_windows()
 	retry_modal.show()
 
 func reset_code_input(selected_level: int) -> void:
@@ -879,3 +898,8 @@ func _on_toggle_all_button_pressed() -> void:
 	# toggle visibility for All Windows
 	for window in all_windows:
 		window.visible = target_visibility
+
+func _hide_all_windows() -> void:
+	code_window.hide()
+	hint_window.hide()
+	output_window.hide()

@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://l8wxhrye6nva"]
+
+[node name="GameMapScene" type="Node2D" unique_id=1966619356]
+y_sort_enabled = true
+
+[node name="pillar_0" type="Node2D" parent="." unique_id=1390304970]
+unique_name_in_owner = true
+
+[node name="pillar_1" type="Node2D" parent="." unique_id=599763801]
+unique_name_in_owner = true
+
+[node name="pillar_2" type="Node2D" parent="." unique_id=623078568]
+unique_name_in_owner = true

@@ -21,9 +21,6 @@ var num_of_targets: int = 10
 # for storing Randomized Spawn Points of targets, used in execute code to initialize namespace
 var target_coordinates: Array[Vector2] = []
 
-
-var robot_api = preload("res://game_api/robot_api.gd").new()
-
 ## Called when the node enters the scene tree.
 ## Intentionally empty — all setup is deferred to [method setup], which is
 ## called by the [Level] UI after this node is added as a child.
@@ -158,12 +155,6 @@ func execute_code(code_text: String) -> void:
 		code_text, 
 		{
 			"cords" : _vector2_array_to_nested_array(target_coordinates),
-			#"a": 3,
-			#"b": 1.2,
-			#"c": "im a string",
-			#"d": [1, 2, 3],
-			#"e": [[1, 2], [1, 2, 3, 4, 5]],
-			#"array": [1, 2, 3, 4],
 		},
 	)
 
@@ -191,23 +182,3 @@ func _on_call_requested(method: String, args: Array, request_id: int, ticket: in
 			level_completed.emit()
 
 	compiler.reply(request_id, ticket, result.get("value"), result.get("error", ""))
-
-func _on_running_changed(running: bool) -> void:
-	if not running:
-		robot_api.stop()
-
-func _on_execution_failed(error: Dictionary) -> void:
-	var line := int(error.get("line", 0))
-	var location := "Line %d: " % line if line > 0 else ""
-	HintLabel.text = location + str(error.get("name", "Error")) + ": " + str(error.get("message", "Unknown error"))
-	code_error.emit(line)
-
-func _on_execution_finished() -> void:
-	HintLabel.text = "Program finished."
-
-func _on_execution_cancelled() -> void:
-	HintLabel.text = "Stopped."
-
-func _on_mc_bumped_wall() -> void:
-	warning_raised.emit("Bumped Into Wall!")
-	

@@ -123,6 +123,16 @@ size_flags_vertical = 10
 text = "Toggle
 All"
 
+[node name="RetryModal" parent="." unique_id=732685555 instance=ExtResource("4_0b4ue")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
+[node name="ConfirmationModal" parent="." unique_id=839314098 instance=ExtResource("2_vonw3")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
 [node name="CodeWindow" type="Control" parent="." unique_id=927656012 node_paths=PackedStringArray("title_bar", "resize_handle", "close_button")]
 unique_name_in_owner = true
 anchors_preset = 0
@@ -369,15 +379,5 @@ offset_top = -16.0
 grow_horizontal = 0
 grow_vertical = 0
 mouse_default_cursor_shape = 12
-
-[node name="ConfirmationModal" parent="." unique_id=839314098 instance=ExtResource("2_vonw3")]
-unique_name_in_owner = true
-visible = false
-layout_mode = 1
-
-[node name="RetryModal" parent="." unique_id=732685555 instance=ExtResource("4_0b4ue")]
-unique_name_in_owner = true
-visible = false
-layout_mode = 1
 
 [connection signal="pressed" from="VBoxContainer/HBoxContainer2/ExitButton" to="." method="_on_exit_button_pressed"]

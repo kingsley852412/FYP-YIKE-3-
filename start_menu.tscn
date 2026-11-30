@@ -1,6 +1,10 @@
 [gd_scene format=3 uid="uid://cv65urvgh4twg"]
 
 [ext_resource type="Script" uid="uid://w0k1ra6edy8y" path="res://start_menu.gd" id="1_jwbto"]
+[ext_resource type="Script" uid="uid://cw7w38vsbwoxp" path="res://ui/parallax_background.gd" id="2_ctwoq"]
+[ext_resource type="Texture2D" uid="uid://4go4kqrdwc2" path="res://asset/start_menu_background/whole_background.jpg" id="3_ppfnh"]
+[ext_resource type="Texture2D" uid="uid://nnnbki7fftsd" path="res://asset/start_menu_background/foreground.png" id="4_7boi2"]
+[ext_resource type="Texture2D" uid="uid://ch33qkl0syru8" path="res://asset/start_menu_background/robot_backview.png" id="5_pgi0o"]
 
 [node name="StartMenu" type="Control" unique_id=1068859303]
 layout_mode = 3
@@ -11,14 +15,26 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_jwbto")
 
-[node name="ColorRect" type="ColorRect" parent="." unique_id=2119428959]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.105172314, 0.19182104, 0.20829758, 1)
+[node name="BackgroundImage" type="Node2D" parent="." unique_id=1811537195 node_paths=PackedStringArray("layer_list")]
+script = ExtResource("2_ctwoq")
+layer_list = [NodePath("Background"), NodePath("Foreground"), NodePath("Robot")]
+strength_list = Array[float]([10.0, 30.0, 50.0])
+
+[node name="Background" type="Sprite2D" parent="BackgroundImage" unique_id=1841687827]
+position = Vector2(611, 344)
+texture = ExtResource("3_ppfnh")
+
+[node name="Foreground" type="Sprite2D" parent="BackgroundImage" unique_id=756852039]
+position = Vector2(-83, -44)
+texture = ExtResource("4_7boi2")
+centered = false
+
+[node name="Robot" type="Sprite2D" parent="BackgroundImage" unique_id=1601434111]
+position = Vector2(839, 407.72324)
+scale = Vector2(0.7083333, 0.70833343)
+texture = ExtResource("5_pgi0o")
+centered = false
+flip_h = true
 
 [node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=94416610]
 layout_mode = 1

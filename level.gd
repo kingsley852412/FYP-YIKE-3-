@@ -121,6 +121,7 @@ const LEVEL_PATHS := {
 	16: "res://game_map_scenes/game_map_scene_hanoi_tower.tscn",
 	
 	20: "res://game_map_scenes/game_map_scene_maze_exploration.tscn",
+	21: "res://game_map_scenes/game_map_scene_turn_based_pacman.tscn",
 }
 
 const LEVEL_SCRIPT_PATHS: Dictionary = {
@@ -141,6 +142,7 @@ const LEVEL_SCRIPT_PATHS: Dictionary = {
 	16: "res://game_map_script/game_map_scene_hanoi_tower.gd",
 	
 	20: "res://game_map_script/game_map_scene_maze_exploration.gd",
+	21: "res://game_map_script/game_map_scene_turn_based_pacman.gd",
 }
 
 ## default text in code entry box for each level
@@ -414,6 +416,25 @@ def explore():
 
 
 explore()
+""",
+
+	21: """# HARD 01 — TURN-BASED ENEMY
+
+# Every successful Robot move gives the enemy one turn.
+# Collect 3 Power Chips before touching the enemy.
+# The enemy follows the shortest path using BFS.
+
+state = robot.get_state()
+
+print("Robot:", state["position"])
+print("Enemy:", state["enemy_position"])
+print("Power:", state["power"], "/", state["power_required"])
+
+# TODO:
+# 1. Find a route to the Power Chips.
+# 2. Recalculate after every enemy move.
+# 3. Avoid the enemy until can_defeat_enemy is True.
+# 4. Move onto the enemy's cell to defeat it.
 """,
 }
 

@@ -114,6 +114,9 @@ class Robot:
     def scan(self):
         return self._channel.call("robot.scan", [])
 
+    def get_state(self):
+        return self._channel.call("robot.get_state", [])
+
     @property
     def items_remaining(self):
         return self._channel.call("robot.items_remaining", [])

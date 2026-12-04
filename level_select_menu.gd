@@ -33,6 +33,7 @@ const IMPLEMENTED_LEVELS := {
 	16: true,
 	
 	20: true,
+	21: true,
 }
 
 @onready var left_arrow_button: Button = $VBoxContainer/NavigationRow/LeftArrowButton

@@ -1,6 +1,13 @@
 [gd_scene format=3 uid="uid://bg35ywoldsorv"]
 
 [ext_resource type="Script" uid="uid://dp8ht8srvcoee" path="res://level_select_menu.gd" id="1_uon7l"]
+[ext_resource type="Script" uid="uid://cw7w38vsbwoxp" path="res://ui/parallax_background.gd" id="2_q8ig5"]
+[ext_resource type="Texture2D" uid="uid://dsodds1vrlass" path="res://asset/level_selection_menu_background/easy/Background.jpg" id="3_853m1"]
+[ext_resource type="Texture2D" uid="uid://ralk4mmo54a8" path="res://asset/level_selection_menu_background/medium/raw image.jpg" id="4_5q5op"]
+[ext_resource type="Texture2D" uid="uid://cnxhoy7irkcsr" path="res://asset/level_selection_menu_background/easy/Fixed Midground.png" id="4_853m1"]
+[ext_resource type="Texture2D" uid="uid://c88ivvjolwt4g" path="res://asset/level_selection_menu_background/medium/forge foreground.png" id="4_q8ig5"]
+[ext_resource type="Texture2D" uid="uid://b1ix4f2nk6ru4" path="res://asset/level_selection_menu_background/hard/background.jpg" id="7_nxs2y"]
+[ext_resource type="Texture2D" uid="uid://de3r2xg5w02oc" path="res://asset/level_selection_menu_background/hard/midground.png" id="8_bvkgb"]
 
 [node name="LevelSelectMenu" type="Control" unique_id=313742025]
 layout_mode = 3
@@ -10,15 +17,58 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_uon7l")
+metadata/_edit_horizontal_guides_ = [366.0]
+metadata/_edit_vertical_guides_ = [570.0]
 
-[node name="ColorRect" type="ColorRect" parent="." unique_id=321012721]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.105172314, 0.19182104, 0.20829758, 1)
+[node name="BasicBackgroundImage" type="Node2D" parent="." unique_id=1783890899 node_paths=PackedStringArray("layer_list")]
+script = ExtResource("2_q8ig5")
+layer_list = [NodePath("Background"), NodePath("Foreground")]
+strength_list = Array[float]([5.0, 15.0])
+
+[node name="Background" type="Sprite2D" parent="BasicBackgroundImage" unique_id=948459191]
+position = Vector2(628.0208, 353.5)
+scale = Vector2(1.0247395, 1.0247396)
+texture = ExtResource("3_853m1")
+
+[node name="Foreground" type="Sprite2D" parent="BasicBackgroundImage" unique_id=1536574403]
+position = Vector2(-305, -41)
+scale = Vector2(1.3234135, 1.323413)
+texture = ExtResource("4_853m1")
+centered = false
+
+[node name="MediumBackgroundImage" type="Node2D" parent="." unique_id=1994813630 node_paths=PackedStringArray("layer_list")]
+visible = false
+script = ExtResource("2_q8ig5")
+layer_list = [NodePath("Background"), NodePath("Foreground")]
+strength_list = Array[float]([30.0, 10.0])
+
+[node name="Background" type="Sprite2D" parent="MediumBackgroundImage" unique_id=353585934]
+position = Vector2(628.0208, 353.5)
+scale = Vector2(1.0247395, 1.0247396)
+texture = ExtResource("4_5q5op")
+
+[node name="Foreground" type="Sprite2D" parent="MediumBackgroundImage" unique_id=397860153]
+position = Vector2(-150, 473)
+scale = Vector2(1.0773196, 1.0773193)
+texture = ExtResource("4_q8ig5")
+centered = false
+
+[node name="HardBackgroundImage" type="Node2D" parent="." unique_id=1819513458 node_paths=PackedStringArray("layer_list")]
+visible = false
+script = ExtResource("2_q8ig5")
+layer_list = [NodePath("Background"), NodePath("Midground")]
+strength_list = Array[float]([5.0, 15.0])
+
+[node name="Background" type="Sprite2D" parent="HardBackgroundImage" unique_id=732774925]
+position = Vector2(571, 345.5)
+scale = Vector2(1.0247395, 1.0247396)
+texture = ExtResource("7_nxs2y")
+
+[node name="Midground" type="Sprite2D" parent="HardBackgroundImage" unique_id=24447933]
+position = Vector2(-153, -29.50003)
+scale = Vector2(1.033049, 1.0330485)
+texture = ExtResource("8_bvkgb")
+centered = false
 
 [node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=1002618907]
 layout_mode = 1

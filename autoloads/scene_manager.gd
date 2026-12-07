@@ -5,23 +5,113 @@ signal scene_changed
 ## declare anything you want to remember across scene changes
 var selected_level: int = 1
 
+# ==========================================
+# Variables for Scene Transition Animation
+# ==========================================
+const LEFT_DOOR_TEX = preload("res://asset/scene_transition_door/left door.png")
+const RIGHT_DOOR_TEX = preload("res://asset/scene_transition_door/right door.png")
+
+var transition_layer: CanvasLayer
+var left_door: TextureRect
+var right_door: TextureRect
+
+var is_transitioning: bool = false
+
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
-	pass # Replace with function body.
-
+	_setup_transition_ui()
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
 	pass
 
 
+# 动态生成过渡 UI
+func _setup_transition_ui() -> void:
+	# 1. 极高层级 CanvasLayer (绝对置顶)
+	transition_layer = CanvasLayer.new()
+	transition_layer.layer = 128
+	add_child(transition_layer)
 
+	# 2. 获取屏幕尺寸
+	var screen_size = get_viewport().get_visible_rect().size
+	var half_width = screen_size.x / 2.0
+
+	# 3. 左门
+	left_door = TextureRect.new()
+	left_door.texture = LEFT_DOOR_TEX
+	left_door.size = Vector2(half_width, screen_size.y)
+	left_door.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	left_door.stretch_mode = TextureRect.STRETCH_SCALE
+	left_door.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	transition_layer.add_child(left_door)
+
+	# 4. 右门
+	right_door = TextureRect.new()
+	right_door.texture = RIGHT_DOOR_TEX
+	right_door.size = Vector2(half_width, screen_size.y)
+	right_door.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	right_door.stretch_mode = TextureRect.STRETCH_SCALE
+	right_door.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	transition_layer.add_child(right_door)
+
+	# 5. 初始状态：隐藏整个层，门在两侧屏幕外
+	transition_layer.visible = false
+	_reset_door_positions()
+	
+func _reset_door_positions() -> void:
+	var screen_size = get_viewport().get_visible_rect().size
+	var half_width = screen_size.x / 2.0
+	
+	left_door.position = Vector2(-half_width, 0)
+	right_door.position = Vector2(screen_size.x, 0)
+
+# ==========================================
+# Core Logic for Scene Transition
+# ==========================================
 func _goto(path: String) -> void:
+	# 防止玩家狂点导致多重动画打架
+	if is_transitioning:
+		return
+	is_transitioning = true
+
+	var screen_size = get_viewport().get_visible_rect().size
+	var half_width = screen_size.x / 2.0
+
+	# 1. 准备关门
+	transition_layer.visible = true
+	_reset_door_positions()
+	
+	# 2. 播放关门动画
+	var close_tween := create_tween()
+	close_tween.set_parallel(true)
+	close_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	close_tween.tween_property(left_door, "position:x", 0.0, 0.35)
+	close_tween.tween_property(right_door, "position:x", half_width, 0.35)
+	await close_tween.finished
+	
+	# 3. 停顿一下并切换场景
+	await get_tree().create_timer(0.30).timeout
+
+	# Switching the Scene for Real
 	var err: int = get_tree().change_scene_to_file(path)
 	assert(err == OK, "SceneManager.goto: failed to change scene to '%s' (error %d)" % [path, err])
 	
 	# wait until current scene code all ended to switch to new scene, avoid error
 	await get_tree().process_frame
+	
+	# 4. 播放开门动画
+	var open_tween := create_tween()
+	open_tween.set_parallel(true)
+	open_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	open_tween.tween_property(left_door, "position:x", -half_width, 0.4)
+	open_tween.tween_property(right_door, "position:x", screen_size.x, 0.4)
+	await open_tween.finished
+	
+	# 5. 收尾
+	transition_layer.visible = false
+	_reset_door_positions()
+	is_transitioning = false
 	
 	#emit signal for other objects to do things
 	scene_changed.emit()

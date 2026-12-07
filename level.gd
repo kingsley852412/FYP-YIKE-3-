@@ -119,6 +119,7 @@ const LEVEL_PATHS := {
 	15: "res://game_map_scenes/game_map_scene_search_sort.tscn",
 
 	16: "res://game_map_scenes/game_map_scene_hanoi_tower.tscn",
+	17: "res://game_map_scenes/game_map_scene_k_queen.tscn",
 	
 	20: "res://game_map_scenes/game_map_scene_maze_exploration.tscn",
 	21: "res://game_map_scenes/game_map_scene_turn_based_pacman.tscn",
@@ -140,6 +141,7 @@ const LEVEL_SCRIPT_PATHS: Dictionary = {
 	15: "res://game_map_script/game_map_scene_min_subarray.gd",
 
 	16: "res://game_map_script/game_map_scene_hanoi_tower.gd",
+	17: "res://game_map_script/game_map_scene_k_queen.gd",
 	
 	20: "res://game_map_script/game_map_scene_maze_exploration.gd",
 	21: "res://game_map_script/game_map_scene_turn_based_pacman.gd",
@@ -190,11 +192,12 @@ robot.rescue()""",
 robot.move_left(2)
 
 if not robot.target_reached():
-	print("im NOT standing on target")
+    print("im NOT standing on target")
     robot.rescue()
 else:
-	print("im standing on target")
-	robot.move_up()""",
+    print("im standing on target")
+    robot.move_up()
+""",
 	
 	4: """# CHALLENGE
 # target is trapped in the square room
@@ -208,7 +211,8 @@ robot.move_right(2)
 robot.move_down(3)
 
 if robot.target_reached():
-	robot.rescue()""",
+    robot.rescue()
+""",
 	
 	5: """# CHALLENGE
 # TARGET'S LOCATION IS UNKNOWN!!!
@@ -229,7 +233,8 @@ while goal[0] > robot.position[0]:
 
 
 if robot.target_reached():
-	robot.rescue()""",
+    robot.rescue()
+""",
 	
 	6: "# CHALLENGE
 # tips: step on blue tile to open the tunnel
@@ -247,7 +252,8 @@ robot.move_down()
 
 
 if robot.target_reached():
-	robot.rescue()",
+    robot.rescue()
+",
 	
 	7: "# CHALLENGE
 # tips: find the way to open the tunnel
@@ -376,7 +382,7 @@ for w in range(num_of_walls):
             current_start = i + 1
             
     # Found the Weakpoint, Call for Attack!
-	print(f"Wall {w}: Weak point from index {best_start} to {best_end}, Sum: {min_sum}")
+    print(f"Wall {w}: Weak point from index {best_start} to {best_end}, Sum: {min_sum}")
     robot.breakthrough(best_start, best_end)
 """,
 
@@ -391,7 +397,27 @@ def hanoi(n, source, target, auxiliary):
     tower.move(source, target)
     hanoi(n - 1, auxiliary, target, source)
 
-hanoi(num_disks, 0, 2, 1)""",
+hanoi(num_disks, 0, 2, 1)
+""",
+
+	17: """def solve(row):
+    if row == N:
+        board.submit()  # 成功后，游戏会直接通关并结束运行
+        return
+
+    for col in range(N):
+        # 尝试在 (row, col) 放皇后
+        board.place(row, col)
+        
+        # 如果没有冲突，递归下一行
+        if not board.has_conflict():
+            solve(row + 1)
+            
+        # 回溯：不管下一行成没成，都把当前放的拿掉
+        board.revert()
+
+solve(0)
+""",
 	
 	20: """# MEDIUM FINAL — MAZE EXPLORATION
 # The robot can only observe its current cell

@@ -1,0 +1,165 @@
+extends GameMapScene
+
+@onready var mc_body: mcBody = $MCBody
+@onready var target_body: mcBody = $TargetBody
+
+const NUM_OF_QUEENS: int = 7
+var target_bodies: Array[mcBody] = []
+var placed_queens: Array[Vector2i] = []  # 记录当前棋盘上的坐标
+
+var _board_generation: int = 0		# for avoid Animations from bugging when player Stops/Reset/etc.
+
+func _ready() -> void:
+	super._ready()
+	
+	mc_body.visible = false			# Not to be used in this Level.
+	target_body.visible = false  	# pure Template for cloning, NOT to be used in gameplay，HIDE
+	
+	robot_api.board_scene = self  # 把当前场景交给 robot_api 路由
+	
+	compiler.call_requested.connect(_on_call_requested)
+	compiler.execution_failed.connect(_on_execution_failed)
+	compiler.execution_finished.connect(_on_execution_finished)
+	compiler.execution_cancelled.connect(_on_execution_cancelled)
+	
+func setup(hintLabelInput: Label) -> void:
+	super.setup(hintLabelInput)
+	hints.append_array([
+		"Use board.place(x, y) to put a Queen.",
+		"Use board.revert() to take back the last Queen.",
+		"Use board.has_conflict() to check if current Queens attack each other.",
+		"Use board.submit() when you place all {0} Queens successfully!".format([NUM_OF_QUEENS])
+	])
+
+func level_reset() -> void:
+	compiler.cancel()
+	robot_api.stop()
+	_board_generation += 1  # ⬅️ 打断所有正在进行的动画
+	_clear_board()
+	HintLabel.text = "Ready. Place {0} Queens on the board.".format([NUM_OF_QUEENS])
+
+func execute_code(code_text: String) -> void:
+	if compiler.is_running:
+		return
+	robot_api.begin_run()
+	HintLabel.text = "Running..."
+	compiler.run_code(code_text, {
+		"N": NUM_OF_QUEENS,	# tell player number of Queens
+		"board": null,		# tell python to create and add a Board() object in its NameSpace, so player can use the Board object.
+	})
+
+
+# ==========================================
+# Board API 的具体实现（供 robot_api 调用）
+# ==========================================
+
+# Note that this is async (due to await being used)
+func board_place(x: int, y: int) -> Dictionary:
+	var ticket = _board_generation
+	
+	if x < 0 or x >= NUM_OF_QUEENS or y < 0 or y >= NUM_OF_QUEENS:
+		return {"error": "Position out of bounds!"}
+	if Vector2i(x, y) in placed_queens:
+		return {"error": "Position already has a Queen!"}
+	if placed_queens.size() >= NUM_OF_QUEENS:
+		return {"error": "Already placed 8 Queens. Cannot place more!"}
+		
+	var new_queen: mcBody = target_body.duplicate()
+	new_queen.visible = true
+	add_child(new_queen)
+	
+	# 确保新节点在最上层
+	new_queen.z_index = 10 + placed_queens.size()
+	
+	# 记录数据（先记录，防止动画期间状态不同步）
+	target_bodies.append(new_queen)
+	placed_queens.append(Vector2i(x, y))
+	
+	# 假设 queen_node 内部有一个 Sprite2D
+	var sprite = new_queen.get_node("AnimatedSprite2D") 
+	if board_has_conflict():
+		# 冲突了，染成红色
+		sprite.modulate = Color(1, 0.3, 0.3)
+	else:
+		# 没冲突，正常颜色
+		sprite.modulate = Color(1, 1, 1)
+	
+	# --- 播放掉落/弹出动画 ---
+	var final_pos = new_queen.tiles.to_global(new_queen.tiles.map_to_local(Vector2i(x, y)))
+	var start_pos = final_pos + Vector2(0, -100) # 从上方 100 像素掉落
+	new_queen.global_position = start_pos
+	
+	var tween = create_tween()
+	tween.set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	tween.tween_property(new_queen, "global_position", final_pos, 0.15) # 用 0.15 秒快速落下
+	await tween.finished
+	
+	if ticket != _board_generation:
+		new_queen.queue_free() # 被打断了，直接销毁
+		return {"error": "Execution cancelled"}
+	
+	return {"value": true}
+
+# Note that this is async (due to await being used)
+func board_revert() -> Dictionary:
+	var ticket = _board_generation
+	
+	if placed_queens.is_empty():
+		return {"error": "Board is empty, nothing to revert!"}
+		
+	placed_queens.pop_back()
+	var queen_node = target_bodies.pop_back()
+	
+	# --- 播放缩放消失动画 ---
+	if is_instance_valid(queen_node):
+		var tween = create_tween()
+		tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+		var original_scale = queen_node.scale
+		tween.tween_property(queen_node, "scale", Vector2.ZERO, 0.1) # 0.1 秒缩小消失
+		await tween.finished
+		
+		if ticket != _board_generation:
+			queen_node.queue_free() # 被打断了，直接销毁
+			return {"error": "Execution cancelled"}
+		
+		queen_node.queue_free()
+	
+	return {"value": true}
+
+func board_has_conflict() -> bool:
+	for i in range(placed_queens.size()):
+		for j in range(i + 1, placed_queens.size()):
+			var q1 = placed_queens[i]
+			var q2 = placed_queens[j]
+			
+			# 同一行、同一列、同一对角线（横纵坐标差值绝对值相等）
+			if q1.x == q2.x or q1.y == q2.y or abs(q1.x - q2.x) == abs(q1.y - q2.y):
+				return true
+	return false
+
+func board_submit() -> Dictionary:
+	if placed_queens.size() != NUM_OF_QUEENS:
+		return {"error": "You must place exactly {0} Queens to submit!".format([NUM_OF_QUEENS])}
+		
+	if board_has_conflict():
+		return {"error": "Invalid solution! The Queens have conflicts."}
+		
+	# 通关
+	return {"value": true, "completed": true}
+
+func _clear_board() -> void:
+	for q in target_bodies:
+		q.queue_free()
+	target_bodies.clear()
+	placed_queens.clear()
+
+# ==========================================
+func _on_call_requested(method: String, args: Array, request_id: int, ticket: int) -> void:
+	var result: Dictionary = await robot_api.dispatch(method, args)
+	
+	if result.has("completed") and result["completed"] == true:
+		level_completed.emit()
+		stop_code()  # 成功后立刻终止 Python 进程
+		
+	compiler.reply(request_id, ticket, result.get("value"), result.get("error", ""))
+	

@@ -209,6 +209,25 @@ class Tower:
         return self._channel.call("tower.move", [from_pillar, to_pillar])
 
 
+class Board:
+    def __init__(self, channel):
+        self._channel = channel
+
+    def place(self, x, y):
+        if type(x) is not int or type(y) is not int:
+            raise TypeError("x and y must be integers")
+        return self._channel.call("board.place", [x, y])
+
+    def revert(self):
+        return self._channel.call("board.revert", [])
+
+    def has_conflict(self):
+        return self._channel.call("board.has_conflict", [])
+
+    def submit(self):
+        # 如果报错，channel.call 会自动 raise RuntimeError
+        return self._channel.call("board.submit", [])
+
 def check_source(source):
     if not source.strip():
         raise SyntaxError("Please enter some Python code")
@@ -293,8 +312,11 @@ def execute(source, channel, max_steps=100000, max_output=16000, init_data = Non
                 
                 namespace['array'] = CustomList(init_data['array'], channel = channel, positions = goto_coordinates)
 
-            elif key == 'tower':      # array to be used by player, initializes CustomList
-                namespace['tower'] = Tower(channel)
+            elif key == 'tower':      # Create Hanoi Tower for hanoi Level, doesnt have actual init data
+                namespace['tower'] = Tower(channel)     # this if-else is only added to avoid tower appearing in other Levels.
+
+            elif key == 'board':      # Create Board for K-Queens Level, doesnt have actual init data
+                namespace['board'] = Board(channel)     # this if-else is only added to avoid Board appearing in other Levels.
 
             # non-special case, just initalize as normally as normal data types
             else:

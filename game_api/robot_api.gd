@@ -18,6 +18,7 @@ var body: mcBody
 var target_body: mcBody
 
 var hanoi_scene: Node2D = null
+var board_scene: Node2D = null  # refers to "K-Queens" GameMapScene nodes
 
 # when initializing robot_api for target_bodies, use the setter function, DO NOT directly set value for this!!!
 var _target_bodies: Array[mcBody]
@@ -112,6 +113,8 @@ func dispatch(method: String, args: Array) -> Dictionary:
 			return await _dispatch_array(method, args)
 		"tower":
 			return await _dispatch_tower(method, args)
+		"board":
+			return await _dispatch_board(method, args)
 		_:
 			return {"error": "Unknown game API: " + method}
 		
@@ -345,6 +348,8 @@ func _dispatch_robot(method: String, args: Array) -> Dictionary:
 	
 		if not moved:
 			return {"value": false}
+			
+		return {"value": true}
 	
 	return {"error": "Unknown robot API: " + method}
 
@@ -445,6 +450,28 @@ func _dispatch_tower(method: String, args: Array) -> Dictionary:
 		return result
 	
 	return {"error": "Unknown tower API: " + method}
+
+func _dispatch_board(method: String, args: Array) -> Dictionary:
+	if board_scene == null:
+		return {"error": "Board API not available."}
+		
+	if method == "board.place":
+		if args.size() != 2: return {"error": "place expects 2 arguments"}
+		return await board_scene.board_place(int(args[0]), int(args[1]))
+		
+	elif method == "board.revert":
+		if not args.is_empty(): return {"error": "revert expects no arguments"}
+		return await board_scene.board_revert()
+		
+	elif method == "board.has_conflict":
+		if not args.is_empty(): return {"error": "has_conflict expects no arguments"}
+		return {"value": board_scene.board_has_conflict()}
+		
+	elif method == "board.submit":
+		if not args.is_empty(): return {"error": "submit expects no arguments"}
+		return board_scene.board_submit()
+		
+	return {"error": "Unknown board API: " + method}
 
 
 #=====================================================

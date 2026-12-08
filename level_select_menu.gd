@@ -51,6 +51,12 @@ const IMPLEMENTED_LEVELS := {
 
 @onready var back_button: Button = $VBoxContainer/BackButton
 
+@onready var background_image_nodes: Array[Node2D] = [
+	%BasicBackgroundImage,
+	%MediumBackgroundImage,
+	%HardBackgroundImage,
+]
+
 ## Displayed current page number.
 ## 0 = Basic、1 = Medium、2 = Hard。
 var current_page: int = 0
@@ -190,11 +196,19 @@ func _show_page(page_index: int, animate: bool = true) -> void:
 
 	if animate:
 		_animate_to_current_page()
+		_fade_background_to(current_page) 		# show the corresponding background image by Fading in/out
 	else:
 		page_strip.position = Vector2(
 			-current_page * page_viewport.size.x,
 			0.0
 		)
+		
+		# Instantly Change Background Image (used in scene initialization)
+		for i in range(background_image_nodes.size()):
+			var bg: Node2D = background_image_nodes[i]
+			if bg != null:
+				bg.visible = (i == current_page)
+				bg.modulate.a = 1.0 if i == current_page else 0.0
 
 
 ## PageStrip left and right movement animation.
@@ -216,6 +230,21 @@ func _animate_to_current_page() -> void:
 		PAGE_ANIMATION_DURATION
 	).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 
+## When Switching Difficuties, Use this function to Switch Background's Alpha Values
+func _fade_background_to(target_index: int) -> void:
+	for i in range(background_image_nodes.size()):
+		var bg: Node2D = background_image_nodes[i]
+		if bg == null:
+			continue
+			
+		if i == target_index:
+			bg.visible = true
+			var tween := create_tween()
+			tween.tween_property(bg, "modulate:a", 1.0, PAGE_ANIMATION_DURATION)
+		elif bg.visible:
+			var tween := create_tween()
+			tween.tween_property(bg, "modulate:a", 0.0, PAGE_ANIMATION_DURATION)
+			tween.tween_callback(func(): bg.visible = false)
 
 ## Update category names, arrows, and page dots.
 func _update_page_header() -> void:

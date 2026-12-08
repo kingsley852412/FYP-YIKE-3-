@@ -17,15 +17,17 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_uon7l")
-metadata/_edit_horizontal_guides_ = [366.0]
-metadata/_edit_vertical_guides_ = [570.0]
+metadata/_edit_horizontal_guides_ = [1295.0]
+metadata/_edit_vertical_guides_ = [1111.0]
 
 [node name="BasicBackgroundImage" type="Node2D" parent="." unique_id=1783890899 node_paths=PackedStringArray("layer_list")]
+unique_name_in_owner = true
 script = ExtResource("2_q8ig5")
 layer_list = [NodePath("Background"), NodePath("Foreground")]
 strength_list = Array[float]([5.0, 15.0])
 
 [node name="Background" type="Sprite2D" parent="BasicBackgroundImage" unique_id=948459191]
+modulate = Color(0.646, 0.68, 0.6482667, 1)
 position = Vector2(628.0208, 353.5)
 scale = Vector2(1.0247395, 1.0247396)
 texture = ExtResource("3_853m1")
@@ -37,6 +39,7 @@ texture = ExtResource("4_853m1")
 centered = false
 
 [node name="MediumBackgroundImage" type="Node2D" parent="." unique_id=1994813630 node_paths=PackedStringArray("layer_list")]
+unique_name_in_owner = true
 visible = false
 script = ExtResource("2_q8ig5")
 layer_list = [NodePath("Background"), NodePath("Foreground")]
@@ -54,6 +57,7 @@ texture = ExtResource("4_q8ig5")
 centered = false
 
 [node name="HardBackgroundImage" type="Node2D" parent="." unique_id=1819513458 node_paths=PackedStringArray("layer_list")]
+unique_name_in_owner = true
 visible = false
 script = ExtResource("2_q8ig5")
 layer_list = [NodePath("Background"), NodePath("Midground")]

@@ -192,10 +192,10 @@ robot.rescue()""",
 robot.move_left(2)
 
 if not robot.target_reached():
-    print("im NOT standing on target")
+	print("im NOT standing on target")
     robot.rescue()
 else:
-    print("im standing on target")
+	print("im standing on target")
     robot.move_up()
 """,
 	
@@ -382,7 +382,7 @@ for w in range(num_of_walls):
             current_start = i + 1
             
     # Found the Weakpoint, Call for Attack!
-    print(f"Wall {w}: Weak point from index {best_start} to {best_end}, Sum: {min_sum}")
+	print(f"Wall {w}: Weak point from index {best_start} to {best_end}, Sum: {min_sum}")
     robot.breakthrough(best_start, best_end)
 """,
 

@@ -5,6 +5,9 @@ signal scene_changed
 ## declare anything you want to remember across scene changes
 var selected_level: int = 1
 
+## When true, levels load the full answer code and show a [debug] marker.
+var debug_mode: bool = false
+
 # ==========================================
 # Variables for Scene Transition Animation
 # ==========================================

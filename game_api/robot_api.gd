@@ -428,8 +428,8 @@ func _dispatch_robot(method: String, args: Array) -> Dictionary:
 	
 		if not moved:
 			return {"value": false}
-			
-		return {"value": true}
+
+	return {"value": true}
 	
 	return {"error": "Unknown robot API: " + method}
 

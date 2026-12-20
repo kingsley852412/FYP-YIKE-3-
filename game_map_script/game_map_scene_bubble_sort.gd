@@ -4,7 +4,20 @@ extends GameMapSceneSearchSort
 func _ready() -> void:
 	num_of_targets = 11
 	super._ready()
-	
+
+func setup(hintLabelInput: Label) -> void:
+	super.setup(hintLabelInput)
+	hints.clear()
+	hints.append_array(
+		[
+			"Bubble sort compares neighbouring elements and swaps them when they are out of order.",
+			"Use nested loops. In each pass, compare array[j] with array[j + 1].",
+			"When array[j] > array[j + 1], call array.swap(j, j + 1).",
+			"If a whole pass makes no swaps, the array is sorted and you can break early.",
+			"After sorting, call robot.submit(array).",
+		]
+	)
+
 func _generate_question_answer() -> void:
 	# randomize random values in range (1, 100) inclusive
 	# for array_values to be used by players

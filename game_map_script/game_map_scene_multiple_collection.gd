@@ -73,11 +73,11 @@ func setup(hintLabelInput: Label) -> void:
 	
 	hints.append_array(
 		[
-			"click execute button to run your code!",
-			"try clicking hint button to get more hints!",
-			"when you are stuck, hit reset button to reset level progress",
-			"click code reset button resets your codes.",
-			"Use robot.collect() when you stand on the target.",
+			"`cords` is a list of all target positions. Visit every coordinate in it.",
+			"Use a for loop: for c in cords.",
+			"For each coordinate c, robot.goto(c) moves the robot there.",
+			"After arriving, call robot.collect() to collect the target at that position.",
+			"The level completes automatically after the last target is collected.",
 		]
 	)
 	

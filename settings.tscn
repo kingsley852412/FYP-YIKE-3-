@@ -105,6 +105,13 @@ size_flags_vertical = 4
 value = 1.0
 bus_name = "sound effects"
 
+[node name="DebugModeCheckButton" type="CheckButton" parent="VBoxContainer/VBoxContainer"]
+custom_minimum_size = Vector2(200, 60)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+text = "Debug Mode"
+
 [node name="BackButton" type="Button" parent="VBoxContainer" unique_id=1192149357]
 custom_minimum_size = Vector2(100, 50)
 layout_mode = 2

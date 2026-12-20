@@ -251,36 +251,35 @@ if robot.target_reached():
     robot.rescue()
 """,
 	
-	6: "# CHALLENGE
+	6: """# CHALLENGE
 # tips: step on blue tile to open the tunnel
-
-# Objective: 
+# Objective:
 # move to Target
 # rescue Target
-
-robot.move_right(1)
-robot.move_down(4)
-
-robot.move_up()
-robot.move_right(6)
-robot.move_down()
-
+#
+# The tunnel is blocked at first. Find a way to open it!
+# Each move accepts a number of steps, e.g. robot.move_right(3).
+#
+# TODO: write your path here.
 
 if robot.target_reached():
     robot.rescue()
-",
+""",
 	
-	7: "# CHALLENGE
-# tips: find the way to open the tunnel
-
-# Objective: 
-# move to Target
-# rescue Target
+	7: """# CHALLENGE
+# Objective:
+# collect every target.
+#
+# `cords` is a list of all target positions, e.g. [x, y].
+# robot.goto(position) moves the robot to that position.
+# robot.collect() collects the target under the robot.
+#
+# TODO: visit every coordinate in `cords` and collect it.
 
 for c in cords:
-    robot.goto(c)
-    robot.collect()
-",
+    # replace this with your code
+    pass
+""",
 
 	10: """# BOSS: THE SLEEPING MUSHROOM
 # awake[i] == True  -> the mushroom is AWAKE at timestep i (danger!)
@@ -298,156 +297,97 @@ for c in cords:
 # TODO: write your code here
 """,
 
-	11: """# Find index of "1"!!!
+	11: """# Find the index of "1" in `array`.
+#
+# Linear search checks every element one by one.
+# Use array[i] to read the value at index i.
+# When you find it, call robot.submit(i).
 
 for i in range(len(array)):
-    if array[i] == 1:
-        robot.submit(i)
+    # TODO: check array[i] and submit the correct index
+    pass
 """,
 
-	12: """# Find index of "42"
-# Use Binary Search!
+	12: """# Find the index of "42" in the sorted `array`.
+# Use BINARY SEARCH!
+#
+# Keep two boundaries: low and high.
+# Check the middle element: array[mid].
+# If it is too small, search the right half.
+# If it is too big, search the left half.
+#
+# Finish with robot.submit(binary_search(42)).
 
-def binary_search(target):
-    low = 0
-    high = len(array) - 1
-
-    while low <= high:
-        mid = (low + high) // 2
-        guess = array[mid]
-
-        if guess == target:
-            return mid
-        elif guess < target:
-            low = mid + 1
-        else:
-            high = mid - 1
-            
-robot.submit(binary_search(42))
+# TODO: write binary_search(target) here
 """,
 
-	13: """# not initialized yet
-def bubble_sort(array):
-    n = len(array)
-    # Traverse through all elements
-    for i in range(n):
-        # Track whether a swap happened this pass
-        swapped = False
-        # Last i elements are already in place
-        for j in range(0, n - i - 1):
-            if array[j] > array[j + 1]:
-                # Swap if the element is greater than the next
-                array.swap(j, j + 1)
-                swapped = True
-        # If no swaps occurred, the array is already sorted
-        if not swapped:
-            break
-    return array
+	13: """# Sort `array` into ascending order using BUBBLE SORT!
+#
+# Compare neighbouring elements: array[j] and array[j + 1].
+# If they are in the wrong order, call array.swap(j, j + 1).
+# Repeat passes until a whole pass makes no swaps.
+#
+# After sorting, submit the array with robot.submit(array).
 
-# Example usage
-print("Before:", array)
-bubble_sort(array)
-print("After: ", array)
-
-robot.submit(array)
+# TODO: write your bubble sort here
 """,
 
-	14:"""
-def quick_sort(array, low=0, high=None):
-    if high is None:
-        high = len(array) - 1
-        
-    if low < high:
-        # Partition the array and get the pivot index
-        pi = partition(array, low, high)
-        
-        # Recursively sort elements before and after partition
-        quick_sort(array, low, pi - 1)
-        quick_sort(array, pi + 1, high)
+	14: """# Sort `array` into ascending order using QUICK SORT!
+#
+# Choose a pivot.
+# Put smaller values on its left and larger values on its right.
+# Recursively sort both sides.
+# Use array.swap(i, j) to swap two elements.
+# This level limits how many array reads and swaps you can use.
+#
+# After sorting, submit the array with robot.submit(array).
 
-def partition(array, low, high):
-    # Choose the last element as the pivot
-    pivot = array[high]
-    i = low - 1
-    
-    for j in range(low, high):
-        if array[j] <= pivot:
-            i += 1
-            array.swap(i, j)
-            
-    # Place the pivot in its correct position
-    array.swap(i + 1, high)
-    return i + 1
-    
-quick_sort(array)
-robot.submit(array)
+# TODO: write your quick sort here
 """,
 
-	15: """
-# Break the Walls!
+	15: """# Break the Walls!
+# `array` contains 4 walls, one after another.
+# Each wall is a contiguous block of values.
+# For each wall, find its minimum-sum contiguous subarray.
+# Then call robot.breakthrough(start_index, end_index)
+# with that subarray's start and end index (inclusive).
+#
+# Tip: num_of_walls = 4 and wall_height = len(array) // num_of_walls.
+#
+# TODO: loop over the 4 walls and break each one.
+
 num_of_walls = 4
 wall_height = len(array) // num_of_walls
 
-# break walls one-by-one
-for w in range(num_of_walls):
-    wall_start = w * wall_height
-    wall_end = wall_start + wall_height - 1
-    
-    min_sum = 99999999
-    current_sum = 0
-    
-    current_start = wall_start
-    best_start = wall_start
-    best_end = wall_start
-    
-    for i in range(wall_start, wall_end + 1):
-        current_sum += array[i]
-        
-        if current_sum < min_sum:
-            min_sum = current_sum
-            best_start = current_start
-            best_end = i
-            
-        if current_sum > 0:
-            current_sum = 0
-            current_start = i + 1
-            
-    # Found the Weakpoint, Call for Attack!
-	print(f"Wall {w}: Weak point from index {best_start} to {best_end}, Sum: {min_sum}")
-    robot.breakthrough(best_start, best_end)
+# TODO: write your code here
 """,
-
 	16: """# Tower of Hanoi
-# move all disks to the Right Pillar!
-# move disks 1 by 1, Never stack Big disk on Small disk!
-
-def hanoi(n, source, target, auxiliary):
-    if n == 0:
-        return
-    hanoi(n - 1, source, auxiliary, target)
-    tower.move(source, target)
-    hanoi(n - 1, auxiliary, target, source)
-
-hanoi(num_disks, 0, 2, 1)
+# Move all disks to the Right Pillar (pillar 2).
+#
+# tower.move(from_pillar, to_pillar) moves one top disk.
+# Pillars are numbered 0 (left), 1 (middle), 2 (right).
+# Never put a larger disk on a smaller disk.
+# `num_disks` is the number of disks.
+#
+# Tip: to move n disks:
+#   1. move the top n-1 disks out of the way
+#   2. move the biggest disk
+#   3. move the n-1 disks onto it
+#
+# TODO: write hanoi(n, source, target, auxiliary) and call it.
 """,
 
-	17: """def solve(row):
-    if row == N:
-        board.submit()  # 成功后，游戏会直接通关并结束运行
-        return
-
-    for col in range(N):
-        # 尝试在 (row, col) 放皇后
-        board.place(row, col)
-        
-        # 如果没有冲突，递归下一行
-        if not board.has_conflict():
-            solve(row + 1)
-            
-        # 回溯：不管下一行成没成，都把当前放的拿掉
-        board.revert()
-
-solve(0)
+	17: """# K-Queens: place N queens so that no two attack each other.
+#
+# board.place(row, col) places a queen at that square.
+# board.has_conflict() tells you if the current placement has a conflict.
+# board.revert() removes the most recently placed queen.
+# board.submit() submits the completed board.
+#
+# Try one row at a time.
+# If a choice leads to a dead end, revert it and try the next column.
+#
+# TODO: solve row by row using recursion and backtracking.
 """,
 	
 	20: """# MEDIUM FINAL — MAZE EXPLORATION
@@ -495,6 +435,208 @@ print("Power:", state["power"], "/", state["power_required"])
 """,
 }
 
+## Full working answer code, shown only when SceneManager.debug_mode is on.
+## Levels 20 and 21 are intentionally left to their own starter code.
+const DEBUG_CODE_TEXT: Dictionary = {
+	1: """robot.move_down(4)
+robot.move_right(5)
+robot.rescue()
+""",
+
+	2: """a = 2 + 2
+b = 4 - 1
+print("a is", a)
+print("b is", b)
+robot.move_right(a)
+robot.move_down(b)
+robot.rescue()
+""",
+
+	3: """robot.move_right(4)
+
+if robot.target_reached():
+    print("im standing on target")
+    robot.rescue()
+else:
+    print("im NOT standing on target")
+""",
+
+	4: """robot.move_down(3)
+goal = robot.target_position
+while robot.position[0] < goal[0]:
+    robot.move_right()
+if robot.position[1] < goal[1]:
+    robot.move_down()
+if robot.target_reached():
+    robot.rescue()
+""",
+
+	5: """goal = robot.target_position
+while robot.position[0] < goal[0]:
+    robot.move_right()
+while robot.position[0] > goal[0]:
+    robot.move_left()
+while robot.position[1] < goal[1]:
+    robot.move_down()
+while robot.position[1] > goal[1]:
+    robot.move_up()
+if robot.target_reached():
+    robot.rescue()
+""",
+
+	6: """robot.move_right(1)
+robot.move_down(4)
+
+robot.move_up()
+robot.move_right(6)
+robot.move_down()
+
+if robot.target_reached():
+    robot.rescue()
+""",
+
+	7: """for c in cords:
+    robot.goto(c)
+    robot.collect()
+""",
+
+	10: """best_start = 0
+best_length = 0
+run_start = 0
+run_length = 0
+for i in range(len(awake)):
+    if not awake[i]:
+        if run_length == 0:
+            run_start = i
+        run_length += 1
+        if run_length > best_length:
+            best_length = run_length
+            best_start = run_start
+    else:
+        run_length = 0
+robot.sneak(best_start, best_length)
+""",
+
+	11: """for i in range(len(array)):
+    if array[i] == 1:
+        robot.submit(i)
+        break
+""",
+
+	12: """def binary_search(target):
+    low = 0
+    high = len(array) - 1
+
+    while low <= high:
+        mid = (low + high) // 2
+        guess = array[mid]
+
+        if guess == target:
+            return mid
+        elif guess < target:
+            low = mid + 1
+        else:
+            high = mid - 1
+
+robot.submit(binary_search(42))
+""",
+
+	13: """def bubble_sort(array):
+    n = len(array)
+    for i in range(n):
+        swapped = False
+        for j in range(0, n - i - 1):
+            if array[j] > array[j + 1]:
+                array.swap(j, j + 1)
+                swapped = True
+        if not swapped:
+            break
+    return array
+
+bubble_sort(array)
+robot.submit(array)
+""",
+
+	14: """def quick_sort(array, low=0, high=None):
+    if high is None:
+        high = len(array) - 1
+
+    if low < high:
+        pi = partition(array, low, high)
+        quick_sort(array, low, pi - 1)
+        quick_sort(array, pi + 1, high)
+
+def partition(array, low, high):
+    pivot = array[high]
+    i = low - 1
+
+    for j in range(low, high):
+        if array[j] <= pivot:
+            i += 1
+            array.swap(i, j)
+
+    array.swap(i + 1, high)
+    return i + 1
+
+quick_sort(array)
+robot.submit(array)
+""",
+
+	15: """# Break the Walls!
+num_of_walls = 4
+wall_height = len(array) // num_of_walls
+
+for w in range(num_of_walls):
+    wall_start = w * wall_height
+    wall_end = wall_start + wall_height - 1
+
+    min_sum = 99999999
+    current_sum = 0
+    current_start = wall_start
+    best_start = wall_start
+    best_end = wall_start
+
+    for i in range(wall_start, wall_end + 1):
+        current_sum += array[i]
+
+        if current_sum < min_sum:
+            min_sum = current_sum
+            best_start = current_start
+            best_end = i
+
+        if current_sum > 0:
+            current_sum = 0
+            current_start = i + 1
+
+    print(f"Wall {w}: Weak point from index {best_start} to {best_end}, Sum: {min_sum}")
+    robot.breakthrough(best_start, best_end)
+""",
+
+	16: """def hanoi(n, source, target, auxiliary):
+    if n == 0:
+        return
+    hanoi(n - 1, source, auxiliary, target)
+    tower.move(source, target)
+    hanoi(n - 1, auxiliary, target, source)
+
+hanoi(num_disks, 0, 2, 1)
+""",
+
+	17: """def solve(row):
+    if row == N:
+        board.submit()
+        return
+
+    for col in range(N):
+        board.place(row, col)
+        if not board.has_conflict():
+            solve(row + 1)
+        board.revert()
+
+solve(0)
+""",
+}
+
 ## Builds the level UI: instantiates the level scene, embeds it, and connects
 ## the three buttons.
 ##
@@ -519,7 +661,7 @@ func _ready() -> void:
 	
 	var current_level: int = SceneManager.selected_level
 	
-	title_label.text = "Level " + str(current_level)
+	title_label.text = "Level %d%s" % [current_level, " [debug]" if SceneManager.debug_mode else ""]
 	
 	# make an instance of level1 gameMapScene, set its script, 
 	# so that it knows its a gameMapScene class, otherwise casting as gameMapScene will FAIL
@@ -974,8 +1116,12 @@ func _on_level_failed(fail_message: String) -> void:
 	retry_modal.show()
 
 func reset_code_input(selected_level: int) -> void:
-	# get default code stored in the Dict, if not defined yet, use a default code
-	var default_code: String = DEFAULT_CODE_TEXT.get(selected_level, "#Default Code not defined Yet!")
+	# In debug mode load the answer code; otherwise load the player starter code.
+	var default_code: String
+	if SceneManager.debug_mode and DEBUG_CODE_TEXT.has(selected_level):
+		default_code = DEBUG_CODE_TEXT[selected_level]
+	else:
+		default_code = DEFAULT_CODE_TEXT.get(selected_level, "#Default Code not defined Yet!")
 	
 	code_text_edit.text = default_code
 

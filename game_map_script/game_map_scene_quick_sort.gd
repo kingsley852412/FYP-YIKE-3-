@@ -4,7 +4,20 @@ extends GameMapSceneSearchSort
 func _ready() -> void:
 	num_of_targets = 11
 	super._ready()
-	
+
+func setup(hintLabelInput: Label) -> void:
+	super.setup(hintLabelInput)
+	hints.clear()
+	hints.append_array(
+		[
+			"Quick sort chooses a pivot, puts smaller values on its left and larger values on its right, then sorts both sides.",
+			"Choose the last element as the pivot: pivot = array[high].",
+			"Partition with an index i starting at low - 1. For each j from low to high - 1, if array[j] <= pivot: increase i and call array.swap(i, j).",
+			"After the loop, call array.swap(i + 1, high) and return i + 1 as the pivot index.",
+			"Recursively sort the two sides, then call robot.submit(array).",
+		]
+	)
+
 func _generate_question_answer() -> void:
 	# randomize random values in range (1, 100) inclusive
 	# for array_values to be used by players

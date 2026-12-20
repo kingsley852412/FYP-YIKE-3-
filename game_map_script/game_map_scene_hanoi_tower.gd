@@ -42,11 +42,11 @@ func setup(hintLabelInput: Label) -> void:
 	
 	hints.append_array(
 		[
-			"click execute button to run your code!",
-			"try clicking hint button to get more hints!",
-			"when you are stuck, hit reset button to reset level progress",
-			"click code reset button resets your codes.",
-			"Use robot.rescue() when you stand on the target.",
+			"Move every disk from the left pillar (0) to the right pillar (2).",
+			"Use tower.move(source, target) to move the top disk of one pillar.",
+			"Solve n disks recursively: first move n-1 disks out of the way, then move the largest disk, then move n-1 disks onto it.",
+			"Base case: if n == 0, do nothing and return.",
+			"Call hanoi(num_disks, 0, 2, 1). The middle pillar is your auxiliary.",
 		]
 	)
 	

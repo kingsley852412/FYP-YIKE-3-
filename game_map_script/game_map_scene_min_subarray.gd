@@ -14,7 +14,20 @@ const GAME_MAP_HEIGHT: int = 8
 func _ready() -> void:
 	num_of_targets = GAME_MAP_HEIGHT * NUMEBR_OF_COLUMNS
 	super._ready()
-	
+
+func setup(hintLabelInput: Label) -> void:
+	super.setup(hintLabelInput)
+	hints.clear()
+	hints.append_array(
+		[
+			"There are 4 walls; each wall is a contiguous block of 8 values in `array`.",
+			"For each wall separately, find the contiguous subarray with the smallest sum.",
+			"Kadane-style idea: keep a current_sum from current_start. If current_sum becomes positive, reset it to 0 and move current_start after i.",
+			"Whenever current_sum < min_sum, remember the new minimum and its start/end indexes.",
+			"Call robot.breakthrough(best_start, best_end) with inclusive indexes for each wall.",
+		]
+	)
+
 func _generate_question_answer() -> void:
 	# 1. 生成随机数组（允许负数，且允许重复）
 	array_values.clear()

@@ -25,10 +25,11 @@ func _ready() -> void:
 func setup(hintLabelInput: Label) -> void:
 	super.setup(hintLabelInput)
 	hints.append_array([
-		"Use board.place(x, y) to put a Queen.",
-		"Use board.revert() to take back the last Queen.",
-		"Use board.has_conflict() to check if current Queens attack each other.",
-		"Use board.submit() when you place all {0} Queens successfully!".format([NUM_OF_QUEENS])
+		"Place exactly one queen in each row. Use board.place(row, col).",
+		"After placing a queen, call board.has_conflict(). Only continue to the next row if there is no conflict.",
+		"If a choice leads to a dead end, call board.revert() to remove that queen.",
+		"Try the next column with a loop and recursion. When row == N, call board.submit().",
+		"There are {0} queens on an {0} by {0} board.".format([NUM_OF_QUEENS]),
 	])
 
 func level_reset() -> void:

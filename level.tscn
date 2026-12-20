@@ -133,7 +133,7 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 1
 
-[node name="CodeWindow" type="Control" parent="." unique_id=927656012 node_paths=PackedStringArray("title_bar", "resize_handle", "close_button")]
+[node name="CodeWindow" type="Control" parent="." unique_id=927656012 node_paths=PackedStringArray("title_bar", "resize_handle", "top_left_resize_handle", "bottom_left_resize_handle", "close_button")]
 unique_name_in_owner = true
 anchors_preset = 0
 offset_left = 763.53406
@@ -143,6 +143,8 @@ offset_bottom = 404.85022
 script = ExtResource("2_f2txt")
 title_bar = NodePath("CodeWindowPanelContainer/VBoxContainer/HBoxContainer/TitleBar")
 resize_handle = NodePath("ResizeHandle")
+top_left_resize_handle = NodePath("TopLeftResizeHandle")
+bottom_left_resize_handle = NodePath("BottomLeftResizeHandle")
 close_button = NodePath("CodeWindowPanelContainer/VBoxContainer/HBoxContainer/CloseButton")
 
 [node name="CodeWindowPanelContainer" type="PanelContainer" parent="CodeWindow" unique_id=1492487256]
@@ -235,7 +237,26 @@ grow_horizontal = 0
 grow_vertical = 0
 mouse_default_cursor_shape = 12
 
-[node name="OutputWindow" type="Control" parent="." unique_id=1463542275 node_paths=PackedStringArray("title_bar", "resize_handle", "close_button")]
+[node name="TopLeftResizeHandle" type="Control" parent="CodeWindow"]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 1
+anchors_preset = 0
+offset_right = 16.0
+offset_bottom = 16.0
+mouse_default_cursor_shape = 12
+
+[node name="BottomLeftResizeHandle" type="Control" parent="CodeWindow"]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = -16.0
+offset_right = 16.0
+grow_vertical = 0
+mouse_default_cursor_shape = 11
+
+[node name="OutputWindow" type="Control" parent="." unique_id=1463542275 node_paths=PackedStringArray("title_bar", "resize_handle", "top_left_resize_handle", "bottom_left_resize_handle", "close_button")]
 unique_name_in_owner = true
 anchors_preset = 0
 offset_left = 758.5672
@@ -245,6 +266,8 @@ offset_bottom = 626.9376
 script = ExtResource("2_f2txt")
 title_bar = NodePath("CodeWindowPanelContainer/VBoxContainer/HBoxContainer/TitleBar")
 resize_handle = NodePath("ResizeHandle")
+top_left_resize_handle = NodePath("TopLeftResizeHandle")
+bottom_left_resize_handle = NodePath("BottomLeftResizeHandle")
 close_button = NodePath("CodeWindowPanelContainer/VBoxContainer/HBoxContainer/CloseButton")
 
 [node name="CodeWindowPanelContainer" type="PanelContainer" parent="OutputWindow" unique_id=1650579295]
@@ -302,7 +325,26 @@ grow_horizontal = 0
 grow_vertical = 0
 mouse_default_cursor_shape = 12
 
-[node name="HintWindow" type="Control" parent="." unique_id=751521262 node_paths=PackedStringArray("title_bar", "resize_handle", "close_button")]
+[node name="TopLeftResizeHandle" type="Control" parent="OutputWindow"]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 1
+anchors_preset = 0
+offset_right = 16.0
+offset_bottom = 16.0
+mouse_default_cursor_shape = 12
+
+[node name="BottomLeftResizeHandle" type="Control" parent="OutputWindow"]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = -16.0
+offset_right = 16.0
+grow_vertical = 0
+mouse_default_cursor_shape = 11
+
+[node name="HintWindow" type="Control" parent="." unique_id=751521262 node_paths=PackedStringArray("title_bar", "resize_handle", "top_left_resize_handle", "bottom_left_resize_handle", "close_button")]
 unique_name_in_owner = true
 anchors_preset = 0
 offset_left = 15.099106
@@ -311,9 +353,10 @@ offset_right = 227.0991
 offset_bottom = 631.2301
 script = ExtResource("2_f2txt")
 min_size = Vector2(300, 100)
-max_size = Vector2(300, 150)
 title_bar = NodePath("CodeWindowPanelContainer/VBoxContainer/HBoxContainer/TitleBar")
 resize_handle = NodePath("ResizeHandle")
+top_left_resize_handle = NodePath("TopLeftResizeHandle")
+bottom_left_resize_handle = NodePath("BottomLeftResizeHandle")
 close_button = NodePath("CodeWindowPanelContainer/VBoxContainer/HBoxContainer/CloseButton")
 
 [node name="CodeWindowPanelContainer" type="PanelContainer" parent="HintWindow" unique_id=402637706]
@@ -379,5 +422,24 @@ offset_top = -16.0
 grow_horizontal = 0
 grow_vertical = 0
 mouse_default_cursor_shape = 12
+
+[node name="TopLeftResizeHandle" type="Control" parent="HintWindow"]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 1
+anchors_preset = 0
+offset_right = 16.0
+offset_bottom = 16.0
+mouse_default_cursor_shape = 12
+
+[node name="BottomLeftResizeHandle" type="Control" parent="HintWindow"]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = -16.0
+offset_right = 16.0
+grow_vertical = 0
+mouse_default_cursor_shape = 11
 
 [connection signal="pressed" from="VBoxContainer/HBoxContainer2/ExitButton" to="." method="_on_exit_button_pressed"]

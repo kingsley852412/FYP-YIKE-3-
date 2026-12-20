@@ -9,6 +9,7 @@ import traceback
 
 PLAYER_FILE = "<player>"
 MAX_MESSAGE = 131072
+SNEAK_SCHEDULE_LENGTH = 30
 
 
 class ProgramLimit(BaseException):
@@ -86,6 +87,17 @@ class Robot:
 
     def rescue(self):
         return self._channel.call("robot.rescue", [])
+
+    def sneak(self, start, length):
+        if type(start) is not int or type(length) is not int:
+            raise TypeError("start and length must be integers")
+        if start < 0:
+            raise ValueError("start must be at least 0")
+        if length <= 0:
+            raise ValueError("length must be at least 1")
+        if start + length > SNEAK_SCHEDULE_LENGTH:
+            raise ValueError("start + length must be at most 30")
+        return self._channel.call("robot.sneak", [start, length])
 
     def collect(self):
         return self._channel.call("robot.collect", [])

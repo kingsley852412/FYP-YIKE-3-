@@ -95,6 +95,19 @@ const CLOUD_VERTICAL_STEP: float = 0.16
 const CLOUD_MOVE_TIME: float = 0.7
 const CLOUD_COVER_HOLD_TIME: float = 0.12
 
+# ==========================================
+# Settings of 'moving GameMapScene with Keys'
+# ==========================================
+const PAN_SPEED := 600.0      # WASD 移动速度（像素/秒）
+const ZOOM_SPEED := 1.5       # Q/E 缩放速度（倍率/秒）
+const MIN_ZOOM := 0.5
+const MAX_ZOOM := 2.0
+
+var initial_map_position := Vector2.ZERO
+var initial_map_scale := Vector2.ONE
+var is_resetting_camera := false  # while using 'reset' key to reset scaling/positon, dont let other interrupt
+
+
 # time to wait after level completion, for showing Animation
 const LEVEL_COMPLETED_WAIT_TIME: float = 1
 const LEVEL_FAILED_WAIT_TIME: float = 1
@@ -110,6 +123,7 @@ const LEVEL_PATHS := {
 	5: "res://game_map_scenes/game_map_scene_minimum_step.tscn",
 	6: "res://game_map_scenes/game_map_scene_exploding_wall.tscn",
 	7: "res://game_map_scenes/game_map_scene_multiple_collection.tscn",
+	10: "res://game_map_scenes/game_map_scene_boss_1_sneak.tscn",
 	
 	# 11-14 share same scene, since they are all operating on array
 	11: "res://game_map_scenes/game_map_scene_search_sort.tscn",
@@ -133,6 +147,7 @@ const LEVEL_SCRIPT_PATHS: Dictionary = {
 	5: "res://game_map_script/game_map_scene_minimum_step.gd",
 	6: "res://game_map_script/game_map_scene_exploding_wall.gd",
 	7: "res://game_map_script/game_map_scene_multiple_collection.gd",
+	10: "res://game_map_script/game_map_scene_boss_1_sneak.gd",
 	
 	11: "res://game_map_script/game_map_scene_linear_search.gd",
 	12: "res://game_map_script/game_map_scene_binary_search.gd",
@@ -266,6 +281,22 @@ for c in cords:
     robot.goto(c)
     robot.collect()
 ",
+
+	10: """# BOSS: THE SLEEPING MUSHROOM
+# awake[i] == True  -> the mushroom is AWAKE at timestep i (danger!)
+# awake[i] == False -> the mushroom is ASLEEP at timestep i (safe)
+#
+# Find the single longest consecutive run of ASLEEP timesteps.
+# Remember both its starting timestep and its length.
+# Then call robot.sneak(start, length) exactly ONCE.
+#
+# Example: if timesteps 2, 3, 4, 5 are asleep,
+#          call robot.sneak(2, 4)
+#
+# A wrong or too-short window wakes the mushroom immediately.
+
+# TODO: write your code here
+""",
 
 	11: """# Find index of "1"!!!
 
@@ -566,9 +597,75 @@ func _ready() -> void:
 	confirm_modal.confirmed.connect(_on_confirmation_modal_confirmed)
 	retry_modal.confirmed.connect(_on_retry_modal_confirmed)
 	
+	# record initial GameMapScene scaling/position, for Resetting
+	await get_tree().process_frame
+	if game_map_scene:
+		initial_map_position = game_map_scene.position
+		initial_map_scale = game_map_scene.scale
+	
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
-	pass
+	# 1. GameMapScene position/size reseting Tween, ignore player input
+	if is_resetting_camera:
+		return
+		
+	# 2. if player is writing Codes, ignore player input
+	if code_text_edit.has_focus():
+		return
+		
+	# 3. get Panel's centre point, GameMapScene size change is with-respect-to Panel Center
+	var panel_center := panel.size / 2.0
+
+	# ==========================================
+	# a. use WASD key to move GameMapScene
+	# ==========================================
+	var pan_dir := Vector2.ZERO
+	if Input.is_key_pressed(KEY_W): pan_dir.y += 1
+	if Input.is_key_pressed(KEY_S): pan_dir.y -= 1
+	if Input.is_key_pressed(KEY_A): pan_dir.x += 1
+	if Input.is_key_pressed(KEY_D): pan_dir.x -= 1
+	
+	if pan_dir != Vector2.ZERO:
+		game_map_scene.position += pan_dir.normalized() * PAN_SPEED * delta
+
+	# ==========================================
+	# B. Q/E zooms out/in (with respect to Panel's Centre point)
+	# ==========================================
+	var zoom_dir := 0.0
+	if Input.is_key_pressed(KEY_E): zoom_dir += 1.0  # zoom In
+	if Input.is_key_pressed(KEY_Q): zoom_dir -= 1.0  # zoom Out
+	
+	if zoom_dir != 0.0:
+		var old_scale = game_map_scene.scale.x
+		var target_scale = clampf(old_scale + zoom_dir * ZOOM_SPEED * delta, MIN_ZOOM, MAX_ZOOM)
+		
+		# 计算缩放差量
+		var scale_ratio = target_scale / old_scale
+		if old_scale != target_scale:
+			# 核心数学公式：保证在 Panel 中心点缩放时，画面不动
+			game_map_scene.position = panel_center - (panel_center - game_map_scene.position) * scale_ratio
+			game_map_scene.scale = Vector2(target_scale, target_scale)
+
+	# ==========================================
+	# C. press 'R' key to reset GameMapScene position/scaling
+	# ==========================================
+	if Input.is_key_pressed(KEY_R):
+		_reset_camera()
+
+func _reset_camera() -> void:
+	is_resetting_camera = true  # avoid WASD/QE interrupting resetting Tween
+	
+	var tween := create_tween()
+	tween.set_parallel(true)
+	tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	
+	# position/scaling is reset to initial values
+	tween.tween_property(game_map_scene, "position", initial_map_position, 0.4)
+	tween.tween_property(game_map_scene, "scale", initial_map_scale, 0.4)
+	
+	# wait for Animation Tween end, then allow player inputs again
+	await tween.finished
+	is_resetting_camera = false
 
 func _create_reset_clouds() -> void:
 	# Prevent duplicate creation.

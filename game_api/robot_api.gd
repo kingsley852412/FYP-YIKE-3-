@@ -39,6 +39,13 @@ var array_swap_used: int = 0
 var steps_used := 0
 var _generation := 0
 
+# Level 10 (mushroom boss) owns the authoritative awake schedule here.
+var _sneak_configured: bool = false
+var _sneak_awake: Array[bool] = []
+var _sneak_best_start: int = -1
+var _sneak_best_length: int = 0
+var _sneak_attempted_this_run: bool = false
+
 
 func _init(max_steps: int = 100, max_access: int = 1000) -> void:
 	max_movement_steps = max_steps
@@ -61,6 +68,17 @@ func setup_walls(num_walls: int) -> void:
 func begin_run() -> void:
 	stop()
 	steps_used = 0
+	_sneak_attempted_this_run = false
+
+
+## Stores a copy of the level-10 schedule plus its unique expected answer.
+func setup_sneak_schedule(schedule: Array[bool], expected_start: int, expected_length: int) -> void:
+	_sneak_awake.clear()
+	_sneak_awake.assign(schedule)
+	_sneak_best_start = expected_start
+	_sneak_best_length = expected_length
+	_sneak_attempted_this_run = false
+	_sneak_configured = true
 
 func stop() -> void:
 	_generation += 1
@@ -119,6 +137,68 @@ func dispatch(method: String, args: Array) -> Dictionary:
 			return {"error": "Unknown game API: " + method}
 		
 func _dispatch_robot(method: String, args: Array) -> Dictionary:
+	if method == "robot.sneak":
+		if SceneManager.selected_level != 10:
+			return _err_func_not_available(method)
+		if not _sneak_configured or _sneak_awake.is_empty():
+			return {"error": "robot.sneak is not available until the boss schedule is ready."}
+		if args.size() != 2:
+			return _err_arg_count(2, args.size())
+		if not (args[0] is int or args[0] is float) or not (args[1] is int or args[1] is float):
+			return {"error": "start and length must be integers"}
+		if (args[0] is float and args[0] != floor(args[0])) or (args[1] is float and args[1] != floor(args[1])):
+			return {"error": "start and length must be integers"}
+
+		var sneak_start: int = int(args[0])
+		var sneak_length: int = int(args[1])
+		if sneak_start < 0:
+			return {"error": "start must be at least 0"}
+		if sneak_length <= 0:
+			return {"error": "length must be at least 1"}
+		if sneak_start + sneak_length > _sneak_awake.size():
+			return {
+				"error": "sneak window is out of range: start + length must be at most %d" % _sneak_awake.size()
+			}
+		if _sneak_attempted_this_run:
+			return {"error": "robot.sneak can only be called once per run."}
+
+		# This is a real, in-range attempt. It consumes the run's single attempt.
+		_sneak_attempted_this_run = true
+		for offset in range(sneak_length):
+			var timestep := sneak_start + offset
+			if _sneak_awake[timestep]:
+				return {
+					"value": false,
+					"sneak_outcome": "awake",
+					"sneak_start": sneak_start,
+					"sneak_length": sneak_length,
+					"required_length": _sneak_best_length,
+					"awake_timestep": timestep,
+					"message": "The mushroom woke at timestep %d and caught the robot!" % timestep,
+				}
+
+		if sneak_length == _sneak_best_length and sneak_start == _sneak_best_start:
+			return {
+				"value": true,
+				"sneak_outcome": "success",
+				"sneak_start": sneak_start,
+				"sneak_length": sneak_length,
+				"required_length": _sneak_best_length,
+			}
+
+		return {
+			"value": false,
+			"sneak_outcome": "too_short",
+			"sneak_start": sneak_start,
+			"sneak_length": sneak_length,
+			"required_length": _sneak_best_length,
+			"message": "Too short! The robot did not reach the exit before the mushroom woke up.",
+		}
+
+	# The boss level uses the dedicated one-shot sneak action only.
+	if SceneManager.selected_level == 10:
+		return _err_func_not_available(method)
+
 	if body == null:
 		return {"error": "Robot API is not available in the current level."}
 	
@@ -195,7 +275,7 @@ func _dispatch_robot(method: String, args: Array) -> Dictionary:
 
 	if method == "robot.rescue":
 		var cur_level: int = SceneManager.selected_level
-		if cur_level == 7 or cur_level >= 11:
+		if cur_level == 7 or cur_level == 10 or cur_level >= 11:
 			return _err_func_not_available(method)
 			
 		var expected_num_of_param = 0
@@ -352,6 +432,7 @@ func _dispatch_robot(method: String, args: Array) -> Dictionary:
 		return {"value": true}
 	
 	return {"error": "Unknown robot API: " + method}
+
 
 func _dispatch_array(method: String, args: Array) -> Dictionary:
 	#=====================================================

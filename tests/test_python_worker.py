@@ -135,7 +135,10 @@ except ZeroDivisionError:
     def test_invalid_api_arguments_and_names(self):
         for expression in ("robot.move_right(-1)", "robot.move_right(True)",
                            "robot.move_right(1.5)", "robot.move_right(101)",
-                           "robot.can_move('diagonal')", "robot.teleport()"):
+                           "robot.can_move('diagonal')", "robot.teleport()",
+                           "robot.sneak(-1, 3)", "robot.sneak(0, 0)",
+                           "robot.sneak(29, 2)", "robot.sneak(True, 1)",
+                           "robot.sneak(1.0, 1)", "robot.sneak(1)"):
             with self.subTest(expression=expression):
                 events = run_program(expression)
                 self.assertEqual(len(events), 1)

@@ -95,7 +95,8 @@ func board_place(x: int, y: int) -> Dictionary:
 	await tween.finished
 	
 	if ticket != _board_generation:
-		new_queen.queue_free() # 被打断了，直接销毁
+		if new_queen:
+			new_queen.queue_free() # 被打断了，直接销毁
 		return {"error": "Execution cancelled"}
 	
 	return {"value": true}

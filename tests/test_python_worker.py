@@ -151,6 +151,19 @@ except ZeroDivisionError:
         error = run_program("print('x' * 101)", max_output=100)[-1]
         self.assertEqual(error["name"], "ProgramLimit")
 
+    def test_goto_uses_counted_move_calls(self):
+        events = run_program("assert robot.goto([2, 1])\nprint(robot.position)")
+        self.assertEqual(events[-1]["type"], "done")
+        methods = [event["method"] for event in events if event["type"] == "call"]
+        self.assertNotIn("robot.goto", methods)
+        self.assertEqual(methods, [
+            "robot.position", "robot.move_right", "robot.position",
+            "robot.move_right", "robot.position", "robot.move_down",
+            "robot.position", "robot.position",
+        ])
+        self.assertEqual([event["text"] for event in events if event["type"] == "output"],
+                         ["(2, 1)\n"])
+
     def test_worker_waits_for_action_acknowledgement(self):
         with session("robot.move_right()\nprint('after')") as (receive, send, connection):
             call = receive()

@@ -123,6 +123,7 @@ const LEVEL_PATHS := {
 	5: "res://game_map_scenes/game_map_scene_minimum_step.tscn",
 	6: "res://game_map_scenes/game_map_scene_exploding_wall.tscn",
 	7: "res://game_map_scenes/game_map_scene_multiple_collection.tscn",
+	8: "res://game_map_scenes/game_map_scene_closest_pillar.tscn",
 	10: "res://game_map_scenes/game_map_scene_boss_1_sneak.tscn",
 	
 	# 11-14 share same scene, since they are all operating on array
@@ -147,6 +148,7 @@ const LEVEL_SCRIPT_PATHS: Dictionary = {
 	5: "res://game_map_script/game_map_scene_minimum_step.gd",
 	6: "res://game_map_script/game_map_scene_exploding_wall.gd",
 	7: "res://game_map_script/game_map_scene_multiple_collection.gd",
+	8: "res://game_map_script/game_map_scene_closest_pillar.gd",
 	10: "res://game_map_script/game_map_scene_boss_1_sneak.gd",
 	
 	11: "res://game_map_script/game_map_scene_linear_search.gd",
@@ -279,6 +281,24 @@ if robot.target_reached():
 for c in cords:
     # replace this with your code
     pass
+""",
+
+	8: """# CHALLENGE: find the nearest charging pillar.
+#
+# `pillars` is a list of all pillar positions: each item is [x, y].
+# The robot's position is robot.position, also [x, y].
+#
+# Manhattan distance from (x, y) to (px, py):
+#     abs(x - px) + abs(y - py)
+#
+# Find a pillar with the smallest distance from the robot.
+# You have exactly enough movement steps to reach the closest pillar.
+# Tied closest pillars are all allowed.
+#
+# Reach it with robot.move_* or robot.goto, then call robot.rescue().
+# robot.target_position and robot.target_reached() are not available here.
+#
+# TODO: write your code here
 """,
 
 	10: """# BOSS: THE SLEEPING MUSHROOM
@@ -498,6 +518,18 @@ if robot.target_reached():
 	7: """for c in cords:
     robot.goto(c)
     robot.collect()
+""",
+
+	8: """here = robot.position
+best = pillars[0]
+best_dist = abs(best[0] - here[0]) + abs(best[1] - here[1])
+for pillar in pillars:
+    dist = abs(pillar[0] - here[0]) + abs(pillar[1] - here[1])
+    if dist < best_dist:
+        best_dist = dist
+        best = pillar
+robot.goto(best)
+robot.rescue()
 """,
 
 	10: """best_start = 0

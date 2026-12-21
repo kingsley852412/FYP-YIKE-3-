@@ -201,6 +201,9 @@ func _dispatch_robot(method: String, args: Array) -> Dictionary:
 
 	if body == null:
 		return {"error": "Robot API is not available in the current level."}
+
+	if SceneManager.selected_level == 8 and (method == "robot.target_reached" or method == "robot.target_position"):
+		return _err_func_not_available(method)
 	
 	if method == "robot.target_reached" and args.is_empty():
 		var expected_num_of_param = 0
@@ -209,41 +212,6 @@ func _dispatch_robot(method: String, args: Array) -> Dictionary:
 			
 		return {"value": body.get_cell() == target_body.get_cell()}
 
-	if method == "robot.goto":
-		var expected_num_of_param = 1
-		if args.size() != expected_num_of_param:
-			return _err_arg_count(expected_num_of_param, args.size())
-		
-		if not (args[0] is Array) or args[0].size() != 2:
-			return {"error": "robot.goto expects [x, y]"}
-		
-		# expects 1 arg, the position [x, y] stored in an array
-		# make robot goto the given position in param
-		assert (typeof(args[0]) == 28) 		# assert it is an array
-		
-		var goal_position: Vector2i = Vector2(args[0][0],args[0][1])
-		
-		while goal_position != Vector2i(body.get_cell()):
-			var cur_mc_position: Vector2i = body.get_cell()
-			
-			if goal_position.x < body.get_cell().x:
-				await body.tile_movement(Vector2(DIRECTIONS["left"]))
-
-			elif goal_position.x > body.get_cell().x:
-				await body.tile_movement(Vector2(DIRECTIONS["right"]))
-
-			elif goal_position.y < body.get_cell().y:
-				await body.tile_movement(Vector2(DIRECTIONS["up"]))
-
-			elif goal_position.y > body.get_cell().y:
-				await body.tile_movement(Vector2(DIRECTIONS["down"]))
-				
-			if cur_mc_position == Vector2i(body.get_cell()):
-				# if didnt moved (e.g. due to bumping wall
-				return {"value": false}
-				
-		return {"value": true}	
-	
 	if method == "robot.position":
 		var expected_num_of_param = 0
 		if args.size() != expected_num_of_param:
@@ -281,7 +249,14 @@ func _dispatch_robot(method: String, args: Array) -> Dictionary:
 		var expected_num_of_param = 0
 		if args.size() != expected_num_of_param:
 			return _err_arg_count(expected_num_of_param, args.size())
-		
+
+		if cur_level == 8:
+			for target in _target_bodies:
+				if body.get_cell() == target.get_cell():
+					body.rescue()
+					return {"value": true, "rescued": true}
+			return {"value": false, "rescued": false}
+
 		if body.get_cell() != target_body.get_cell():
 			return {"value": false, "rescued": false}
 		body.rescue()

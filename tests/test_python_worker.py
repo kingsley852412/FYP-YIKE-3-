@@ -135,7 +135,10 @@ except ZeroDivisionError:
     def test_invalid_api_arguments_and_names(self):
         for expression in ("robot.move_right(-1)", "robot.move_right(True)",
                            "robot.move_right(1.5)", "robot.move_right(101)",
-                           "robot.can_move('diagonal')", "robot.teleport()"):
+                           "robot.can_move('diagonal')", "robot.teleport()",
+                           "robot.sneak(-1, 3)", "robot.sneak(0, 0)",
+                           "robot.sneak(29, 2)", "robot.sneak(True, 1)",
+                           "robot.sneak(1.0, 1)", "robot.sneak(1)"):
             with self.subTest(expression=expression):
                 events = run_program(expression)
                 self.assertEqual(len(events), 1)
@@ -147,6 +150,19 @@ except ZeroDivisionError:
             self.assertEqual(error["name"], "ProgramLimit")
         error = run_program("print('x' * 101)", max_output=100)[-1]
         self.assertEqual(error["name"], "ProgramLimit")
+
+    def test_goto_uses_counted_move_calls(self):
+        events = run_program("assert robot.goto([2, 1])\nprint(robot.position)")
+        self.assertEqual(events[-1]["type"], "done")
+        methods = [event["method"] for event in events if event["type"] == "call"]
+        self.assertNotIn("robot.goto", methods)
+        self.assertEqual(methods, [
+            "robot.position", "robot.move_right", "robot.position",
+            "robot.move_right", "robot.position", "robot.move_down",
+            "robot.position", "robot.position",
+        ])
+        self.assertEqual([event["text"] for event in events if event["type"] == "output"],
+                         ["(2, 1)\n"])
 
     def test_worker_waits_for_action_acknowledgement(self):
         with session("robot.move_right()\nprint('after')") as (receive, send, connection):

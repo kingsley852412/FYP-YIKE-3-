@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dyxbh0g45vvwy" path="res://settings.gd" id="1_nkug2"]
 [ext_resource type="PackedScene" uid="uid://1ti3w5el7n72" path="res://autoloads/Hslider.tscn" id="1_x2hje"]
+[ext_resource type="Texture2D" uid="uid://cyapbn5k7dyjy" path="res://asset/setting_menu_background/setting_menu_background_blurred.png" id="2_3ykye"]
 
 [sub_resource type="GDScript" id="GDScript_jwo76"]
 script/source = "extends HBoxContainer
@@ -34,15 +35,10 @@ func _process(delta: float) -> void:
 [node name="Settings" type="Node2D" unique_id=1418440726]
 script = ExtResource("1_nkug2")
 
-[node name="ColorRect" type="ColorRect" parent="." unique_id=1063652699]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_right = 1152.0
-offset_bottom = 648.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.105172314, 0.19182104, 0.20829758, 1)
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1563163846]
+scale = Vector2(0.85978836, 0.85978836)
+texture = ExtResource("2_3ykye")
+centered = false
 
 [node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=681713288]
 anchors_preset = 15
@@ -108,6 +104,13 @@ size_flags_horizontal = 8
 size_flags_vertical = 4
 value = 1.0
 bus_name = "sound effects"
+
+[node name="DebugModeCheckButton" type="CheckButton" parent="VBoxContainer/VBoxContainer"]
+custom_minimum_size = Vector2(200, 60)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+text = "Debug Mode"
 
 [node name="BackButton" type="Button" parent="VBoxContainer" unique_id=1192149357]
 custom_minimum_size = Vector2(100, 50)

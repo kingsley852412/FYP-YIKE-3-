@@ -46,6 +46,9 @@ func _ready() -> void:
 	
 	robot_api.body = mc_body
 	robot_api.target_body = target_body
+	# Moving to an array element is animation only here; algorithm limits are
+	# enforced by max_array_access / max_array_swap instead.
+	robot_api.max_movement_steps = 1_000_000_000
 	robot_api.set_target_bodies(target_bodies)
 	robot_api.array_get_item.connect(_on_array_get_item)
 	robot_api.array_set_item.connect(_on_array_set_item)

@@ -5,6 +5,9 @@ signal scene_changed
 ## declare anything you want to remember across scene changes
 var selected_level: int = 1
 
+## When true, levels load the full answer code and show a [debug] marker.
+var debug_mode: bool = false
+
 # ==========================================
 # Variables for Scene Transition Animation
 # ==========================================
@@ -91,7 +94,7 @@ func _goto(path: String) -> void:
 	await close_tween.finished
 	
 	# 3. 停顿一下并切换场景
-	await get_tree().create_timer(0.30).timeout
+	await get_tree().create_timer(0.2).timeout
 
 	# Switching the Scene for Real
 	var err: int = get_tree().change_scene_to_file(path)
@@ -103,7 +106,7 @@ func _goto(path: String) -> void:
 	# 4. 播放开门动画
 	var open_tween := create_tween()
 	open_tween.set_parallel(true)
-	open_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	open_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	open_tween.tween_property(left_door, "position:x", -half_width, 0.4)
 	open_tween.tween_property(right_door, "position:x", screen_size.x, 0.4)
 	await open_tween.finished

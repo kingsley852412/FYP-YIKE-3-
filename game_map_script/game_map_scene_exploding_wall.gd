@@ -55,7 +55,11 @@ func setup(hintLabelInput: Label) -> void:
 	
 	hints.append_array(
 		[
-			"that blue tiles seems suspicious...",
+			"That blue tile looks suspicious... step on it to open the tunnel!",
+			"The pressure plate is at row 4, column 1. You start at row 0, column 0.",
+			"From the start, try moving right 1, then down 4.",
+			"Once the tunnel is open, the target is on the other side. Use robot.target_reached() to check before rescuing.",
+			"Remember: each move can take a number of steps, e.g. robot.move_right(3).",
 		]
 	)
 	

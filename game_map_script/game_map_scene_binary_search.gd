@@ -7,7 +7,20 @@ func _ready() -> void:
 	num_of_targets = 33		# init this before calling super._ready()
 	
 	super._ready()
-	
+
+func setup(hintLabelInput: Label) -> void:
+	super.setup(hintLabelInput)
+	hints.clear()
+	hints.append_array(
+		[
+			"The array is sorted. Use binary search to find 42.",
+			"Keep two indexes: low = 0 and high = len(array) - 1.",
+			"While low <= high, check the middle: mid = (low + high) // 2 and guess = array[mid].",
+			"If guess < target, set low = mid + 1. If guess > target, set high = mid - 1.",
+			"When guess == target, return mid and call robot.submit(mid).",
+		]
+	)
+
 func _generate_question_answer() -> void:
 	array_values.clear()
 	

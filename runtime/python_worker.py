@@ -9,6 +9,7 @@ import traceback
 
 PLAYER_FILE = "<player>"
 MAX_MESSAGE = 131072
+SNEAK_SCHEDULE_LENGTH = 30
 
 
 class ProgramLimit(BaseException):
@@ -87,6 +88,17 @@ class Robot:
     def rescue(self):
         return self._channel.call("robot.rescue", [])
 
+    def sneak(self, start, length):
+        if type(start) is not int or type(length) is not int:
+            raise TypeError("start and length must be integers")
+        if start < 0:
+            raise ValueError("start must be at least 0")
+        if length <= 0:
+            raise ValueError("length must be at least 1")
+        if start + length > SNEAK_SCHEDULE_LENGTH:
+            raise ValueError("start + length must be at most 30")
+        return self._channel.call("robot.sneak", [start, length])
+
     def collect(self):
         return self._channel.call("robot.collect", [])
 
@@ -94,7 +106,32 @@ class Robot:
         return self._channel.call("robot.target_reached", [])
 
     def goto(self, position):
-        return self._channel.call("robot.goto", [position])
+        if not isinstance(position, (list, tuple)) or len(position) != 2:
+            raise TypeError("goto position must be [x, y]")
+        target_x, target_y = position
+        for value in (target_x, target_y):
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or value != int(value):
+                raise TypeError("goto position must contain whole numbers")
+        target_x = int(target_x)
+        target_y = int(target_y)
+
+        while True:
+            x, y = self.position
+            if x == target_x and y == target_y:
+                return True
+            if x < target_x:
+                moved = self.move_right()
+            elif x > target_x:
+                moved = self.move_left()
+            elif y < target_y:
+                moved = self.move_down()
+            else:
+                moved = self.move_up()
+            if not moved:
+                return False
+
+    def insert_coin(self, value):
+        return self._channel.call("robot.insert_coin", [value])
 
     def submit(self, *args):
         return self._channel.call("robot.submit", [*args])
@@ -130,6 +167,7 @@ class CustomList(list):
     def __init__(self, iterable=(), *, channel, positions):
         super().__init__(iterable)   # populate with items
         self._channel = channel
+        self._robot = Robot(channel)
 
         self.start_row = 0
         self.row_margin = 1
@@ -172,7 +210,7 @@ class CustomList(list):
 
         position = self._get_position(index)
         
-        self._channel.call("robot.goto", [position])
+        self._robot.goto(position)
         self._channel.call("array.__getitem__", [index])
         self._channel.call("_wait", [])
         
@@ -186,7 +224,7 @@ class CustomList(list):
 
         print(f"[write] index={index} value={value!r}")
         position = self._get_position(index)
-        self._channel.call("robot.goto", [position])
+        self._robot.goto(position)
         
         # Validation
         # ONLY int/floats are allowed to be in CustomList

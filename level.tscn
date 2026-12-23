@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" uid="uid://n6uxis3iw2ug" path="res://confirmation_modal.tscn" id="2_vonw3"]
 [ext_resource type="Script" uid="uid://pfs13pwr6hak" path="res://ui/player_code_edit.gd" id="3_code_editor"]
 [ext_resource type="PackedScene" uid="uid://du7kuqbxcjb63" path="res://retry_modal.tscn" id="4_0b4ue"]
+[ext_resource type="PackedScene" path="res://ui/mission_drawer.tscn" id="5_mission"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_5xgho"]
 bg_color = Color(0.48773485, 0.61558396, 0.73970956, 1)
@@ -346,6 +347,7 @@ mouse_default_cursor_shape = 11
 
 [node name="HintWindow" type="Control" parent="." unique_id=751521262 node_paths=PackedStringArray("title_bar", "resize_handle", "top_left_resize_handle", "bottom_left_resize_handle", "close_button")]
 unique_name_in_owner = true
+visible = false
 anchors_preset = 0
 offset_left = 15.099106
 offset_top = 534.2301
@@ -441,5 +443,8 @@ offset_top = -16.0
 offset_right = 16.0
 grow_vertical = 0
 mouse_default_cursor_shape = 11
+
+[node name="MissionDrawer" parent="." instance=ExtResource("5_mission")]
+unique_name_in_owner = true
 
 [connection signal="pressed" from="VBoxContainer/HBoxContainer2/ExitButton" to="." method="_on_exit_button_pressed"]

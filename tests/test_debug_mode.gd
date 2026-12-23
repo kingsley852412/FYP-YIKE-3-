@@ -71,7 +71,7 @@ func _run() -> void:
 		"Reset Code reloads player starter code after debug mode is OFF")
 
 	# ---- Answer coverage and untouched groupmate levels ----------------------
-	for level_number in [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17]:
+	for level_number in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]:
 		check(debug_level.DEBUG_CODE_TEXT.has(level_number),
 			"debug answers exist for level %d" % level_number)
 		check(debug_level.DEFAULT_CODE_TEXT.has(level_number),
@@ -84,7 +84,7 @@ func _run() -> void:
 		"level 21 starter code is untouched")
 
 	# ---- Tailored hints exist for the rewritten starter levels ---------------
-	for level_number in [6, 7, 8, 11, 12, 13, 14, 15, 16, 17]:
+	for level_number in [6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17]:
 		scene_manager.selected_level = level_number
 		var hint_level = load("res://level.tscn").instantiate()
 		root.add_child(hint_level)

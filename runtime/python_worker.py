@@ -130,6 +130,9 @@ class Robot:
             if not moved:
                 return False
 
+    def insert_coin(self, value):
+        return self._channel.call("robot.insert_coin", [value])
+
     def submit(self, *args):
         return self._channel.call("robot.submit", [*args])
 

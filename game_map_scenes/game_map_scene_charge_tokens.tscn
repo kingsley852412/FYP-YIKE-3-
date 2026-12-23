@@ -1,0 +1,64 @@
+[gd_scene load_steps=2 format=4]
+
+[ext_resource type="Script" path="res://game_map_script/game_map_scene_charge_tokens.gd" id="1_script"]
+
+[node name="GameMapScene" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="PaymentReadout" type="PanelContainer" parent="."]
+offset_left = 18.0
+offset_top = 18.0
+offset_right = 518.0
+offset_bottom = 278.0
+
+[node name="Margin" type="MarginContainer" parent="PaymentReadout"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 14
+
+[node name="Layout" type="VBoxContainer" parent="PaymentReadout/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Title" type="Label" parent="PaymentReadout/Margin/Layout"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "CHARGE TOKENS"
+
+[node name="PowerFeeLabel" type="Label" parent="PaymentReadout/Margin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "POWER FEE: 0"
+
+[node name="PaidLabel" type="Label" parent="PaymentReadout/Margin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "PAID: 0"
+
+[node name="CoinsUsedLabel" type="Label" parent="PaymentReadout/Margin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "COINS USED: 0"
+
+[node name="InsertedLabel" type="Label" parent="PaymentReadout/Margin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "INSERTED: —"
+
+[node name="AcceptedLabel" type="Label" parent="PaymentReadout/Margin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "ACCEPTED: 10, 5, 2, 1"
+
+[node name="StatusLabel" type="Label" parent="PaymentReadout/Margin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "STATUS: PAYING"

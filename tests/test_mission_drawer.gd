@@ -112,7 +112,7 @@ func _run() -> void:
 	check(not level.hint_window.visible, "a normal program finish leaves the HintWindow hidden")
 
 	# ---- mission text exists for every implemented level --------------------
-	for level_number in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20, 21]:
+	for level_number in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21]:
 		check(level.MISSION_TEXT.has(level_number), "mission text exists for level %d" % level_number)
 		if level.MISSION_TEXT.has(level_number):
 			check(not str(level.MISSION_TEXT[level_number].get("title", "")).is_empty(),

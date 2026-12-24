@@ -35,6 +35,7 @@ const IMPLEMENTED_LEVELS := {
 	15: true,
 	16: true,
 	17: true,
+	18: true,
 	
 	20: true,
 	21: true,

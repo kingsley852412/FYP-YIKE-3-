@@ -2,6 +2,7 @@
 
 import ast
 import builtins
+import heapq
 import json
 import socket
 import sys
@@ -133,6 +134,9 @@ class Robot:
     def insert_coin(self, value):
         return self._channel.call("robot.insert_coin", [value])
 
+    def merge(self, power_a, power_b):
+        return self._channel.call("robot.merge", [power_a, power_b])
+
     def submit(self, *args):
         return self._channel.call("robot.submit", [*args])
 
@@ -202,6 +206,11 @@ class CustomList(list):
         list.__setitem__(self, index_I, val_j)
         list.__setitem__(self, index_J, val_i)
 
+    def sort(self, *args, **kwargs):
+        raise RuntimeError(
+            "array.sort() is not allowed here! Use array.swap(i, j) to sort the array yourself."
+        )
+
     def __getitem__(self, index):
         if isinstance(index, slice):
             raise TypeError("Slice is not allowed! Please use array[i] with a single integer.")
@@ -233,6 +242,35 @@ class CustomList(list):
 
         self._channel.call("array.__setitem__", [index, value])
         super().__setitem__(index, value)
+
+
+class CustomMinHeap:
+    """Player-facing min-heap used by level 18's Power Cell Merge.
+
+    This object only helps the player choose which power values to merge. Its
+    push/pop operations are local to Python and never trigger game animations;
+    robot.merge() is the only action that changes the GameMapScene.
+    """
+
+    def __init__(self, values):
+        self._heap = []
+        for value in values:
+            self.push(value)
+
+    def push(self, value):
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise TypeError("power_heap.push() expects a whole positive number")
+        if value <= 0:
+            raise ValueError("power_heap.push() expects a whole positive number")
+        heapq.heappush(self._heap, value)
+
+    def pop(self):
+        if not self._heap:
+            raise IndexError("Cannot pop from an empty power_heap")
+        return heapq.heappop(self._heap)
+
+    def __len__(self):
+        return len(self._heap)
 
 
 class Tower:
@@ -355,6 +393,13 @@ def execute(source, channel, max_steps=100000, max_output=16000, init_data = Non
 
             elif key == 'board':      # Create Board for K-Queens Level, doesnt have actual init data
                 namespace['board'] = Board(channel)     # this if-else is only added to avoid Board appearing in other Levels.
+
+            elif key == 'power_cells':
+                # Level 18 exposes ONLY the heap object; the raw list is not
+                # added to the player's namespace. Heap operations are purely
+                # Python-side and do not request any animation from Godot.
+                assert isinstance(init_data['power_cells'], list)
+                namespace['power_heap'] = CustomMinHeap(init_data['power_cells'])
 
             # non-special case, just initalize as normally as normal data types
             else:

@@ -164,6 +164,55 @@ except ZeroDivisionError:
         self.assertEqual([event["text"] for event in events if event["type"] == "output"],
                          ["(2, 1)\n"])
 
+    def test_custom_list_sort_is_blocked(self):
+        init_data = {
+            "array": [3, 1, 2],
+            "_goto_coordinates": [[0, 0], [0, 1], [0, 2]],
+        }
+        for source in ("array.sort()", "array.sort(reverse=True)"):
+            with self.subTest(source=source):
+                events = run_program(source, init_data=init_data)
+                error = events[-1]
+                self.assertEqual(error["type"], "error")
+                self.assertEqual(error["name"], "RuntimeError")
+                self.assertEqual(error["line"], 1)
+                self.assertIn("Use array.swap(i, j)", error["message"])
+
+    def test_custom_min_heap_operations(self):
+        init_data = {"power_cells": [5, 1, 3, 1]}
+        events = run_program("""
+assert len(power_heap) == 4
+assert power_heap.pop() == 1
+assert power_heap.pop() == 1
+power_heap.push(2)
+power_heap.push(4)
+assert len(power_heap) == 4
+assert power_heap.pop() == 2
+assert power_heap.pop() == 3
+assert power_heap.pop() == 4
+assert power_heap.pop() == 5
+assert len(power_heap) == 0
+print("ok")
+""", init_data=init_data)
+        self.assertEqual(events[-1]["type"], "done")
+        self.assertEqual([event["text"] for event in events if event["type"] == "output"], ["ok\n"])
+
+    def test_custom_min_heap_guards_and_raw_list_is_hidden(self):
+        init_data = {"power_cells": [2, 1]}
+        for source, name in (
+            ("power_heap.pop()\npower_heap.pop()\npower_heap.pop()", "IndexError"),
+            ("power_heap.push(0)", "ValueError"),
+            ("power_heap.push(-1)", "ValueError"),
+            ("power_heap.push(1.5)", "TypeError"),
+            ("power_heap.push(True)", "TypeError"),
+        ):
+            with self.subTest(source=source):
+                error = run_program(source, init_data=init_data)[-1]
+                self.assertEqual(error["type"], "error")
+                self.assertEqual(error["name"], name)
+        raw_list_error = run_program("print(power_cells)", init_data=init_data)[-1]
+        self.assertEqual((raw_list_error["type"], raw_list_error["name"]), ("error", "NameError"))
+
     def test_worker_waits_for_action_acknowledgement(self):
         with session("robot.move_right()\nprint('after')") as (receive, send, connection):
             call = receive()

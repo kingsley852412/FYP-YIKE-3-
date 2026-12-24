@@ -137,6 +137,7 @@ const LEVEL_PATHS := {
 
 	16: "res://game_map_scenes/game_map_scene_hanoi_tower.tscn",
 	17: "res://game_map_scenes/game_map_scene_k_queen.tscn",
+	18: "res://game_map_scenes/game_map_scene_power_merge.tscn",
 	
 	20: "res://game_map_scenes/game_map_scene_maze_exploration.tscn",
 	21: "res://game_map_scenes/game_map_scene_turn_based_pacman.tscn",
@@ -162,6 +163,7 @@ const LEVEL_SCRIPT_PATHS: Dictionary = {
 
 	16: "res://game_map_script/game_map_scene_hanoi_tower.gd",
 	17: "res://game_map_script/game_map_scene_k_queen.gd",
+	18: "res://game_map_script/game_map_scene_power_merge.gd",
 	
 	20: "res://game_map_script/game_map_scene_maze_exploration.gd",
 	21: "res://game_map_script/game_map_scene_turn_based_pacman.gd",
@@ -270,6 +272,15 @@ wall_height = len(array) // num_of_walls
 """,
 
 	17: """# TODO: solve the board row by row with backtracking.
+""",
+
+	18: """# TODO: merge all power cells with the minimum total power spent.
+# power_heap.pop() removes the smallest power.
+# power_heap.push(value) adds a new power.
+# robot.merge(a, b) returns the new power after animating the merge.
+while len(power_heap) > 1:
+    # replace this with the min-heap merging process
+    break
 """,
 
 	20: """# MEDIUM FINAL — MAZE EXPLORATION
@@ -536,6 +547,12 @@ hanoi(num_disks, 0, 2, 1)
 
 solve(0)
 """,
+
+	18: """while len(power_heap) > 1:
+    a = power_heap.pop()
+    b = power_heap.pop()
+    power_heap.push(robot.merge(a, b))
+""",
 }
 
 ## Mission briefing text shown in the Level-level MissionDrawer.
@@ -733,6 +750,23 @@ Place N queens on an N×N board so that no two queens attack each other.
 
 [b]Hint[/b]
 Try one row at a time. If a choice leads to a dead end, revert it and try the next column — recursion with backtracking.""",
+	},
+	18: {
+		"title": "Power Cell Merge",
+		"body": """[b]Objective[/b]
+The robot found a rack of unstable power cells. Fuse all of them into one cell while spending the minimum total power.
+
+[b]The rule[/b]
+Merging cells with powers a and b costs a+b power and produces one cell with power a+b. Keep merging until only one cell remains.
+
+[b]You receive[/b]
+[code]power_heap[/code] — a min-heap of the cells' starting powers. Use [code]len(power_heap)[/code], [code]power_heap.pop()[/code], and [code]power_heap.push(value)[/code].
+
+[b]Merging[/b]
+Call [code]robot.merge(a, b)[/code] with two powers that are currently on the board. It returns the merged power a+b. Remember to push that value back into power_heap. Heap operations only change your Python-side data; they do not move or animate the cells.
+
+[b]To win[/b]
+Each merge adds a+b to the total power spent. The run fails as soon as total spent is greater than the smallest possible total. Reaching one remaining cell within the optimal total completes the level.""",
 	},
 	20: {
 		"title": "Maze Exploration",

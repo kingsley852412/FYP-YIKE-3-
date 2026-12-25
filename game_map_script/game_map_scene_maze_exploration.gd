@@ -698,88 +698,88 @@ visited = set()
 
 
 def explore():
-    position = robot.position
+	position = robot.position
 
-    if position in visited:
-        return False
+	if position in visited:
+		return False
 
-    visited.add(position)
+	visited.add(position)
 
-    print(
-        "Visiting:",
-        position,
-        "Items remaining:",
-        robot.items_remaining
-    )
+	print(
+		"Visiting:",
+		position,
+		"Items remaining:",
+		robot.items_remaining
+	)
 
-    # After collecting the final item, every recursive call
-    # returns True and backtracks towards the starting cell.
-    if robot.exit_unlocked:
-        print("All items collected. Backtracking to exit.")
-        return True
+	# After collecting the final item, every recursive call
+	# returns True and backtracks towards the starting cell.
+	if robot.exit_unlocked:
+		print("All items collected. Backtracking to exit.")
+		return True
 
-    view = robot.scan()
-    x, y = position
+	view = robot.scan()
+	x, y = position
 
-    directions = [
-        (
-            "up",
-            (x, y - 1),
-            robot.move_up,
-            robot.move_down
-        ),
-        (
-            "right",
-            (x + 1, y),
-            robot.move_right,
-            robot.move_left
-        ),
-        (
-            "down",
-            (x, y + 1),
-            robot.move_down,
-            robot.move_up
-        ),
-        (
-            "left",
-            (x - 1, y),
-            robot.move_left,
-            robot.move_right
-        ),
-    ]
+	directions = [
+		(
+			"up",
+			(x, y - 1),
+			robot.move_up,
+			robot.move_down
+		),
+		(
+			"right",
+			(x + 1, y),
+			robot.move_right,
+			robot.move_left
+		),
+		(
+			"down",
+			(x, y + 1),
+			robot.move_down,
+			robot.move_up
+		),
+		(
+			"left",
+			(x - 1, y),
+			robot.move_left,
+			robot.move_right
+		),
+	]
 
-    for direction_name, next_position, move_forward, move_back in directions:
-        if view[direction_name] == "wall":
-            continue
+	for direction_name, next_position, move_forward, move_back in directions:
+		if view[direction_name] == "wall":
+			continue
 
-        if next_position in visited:
-            continue
+		if next_position in visited:
+			continue
 
-        print(
-            "Moving",
-            direction_name,
-            "from",
-            position,
-            "to",
-            next_position
-        )
+		print(
+			"Moving",
+			direction_name,
+			"from",
+			position,
+			"to",
+			next_position
+		)
 
-        if move_forward():
-            found_everything = explore()
+		if move_forward():
+			found_everything = explore()
 
-            print(
-                "Backtracking from",
-                robot.position,
-                "to",
-                position
-            )
+			print(
+				"Backtracking from",
+				robot.position,
+				"to",
+				position
+			)
 
-            move_back()
+			move_back()
 
-            if found_everything:
-                return True
+			if found_everything:
+				return True
 
-    return False
+	return False
 
 
 explore()

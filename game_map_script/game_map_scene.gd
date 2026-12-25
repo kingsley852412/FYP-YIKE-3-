@@ -56,6 +56,7 @@ func _ready() -> void:
 	AudioManager.play_music("level1_bgm")
 	compiler = Compiler.new()
 	add_child(compiler)
+	robot_api.step_runner = compiler
 	compiler.running_changed.connect(execution_state_changed.emit)
 	compiler.output_received.connect(code_output.emit)
 

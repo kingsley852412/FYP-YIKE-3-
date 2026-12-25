@@ -8,11 +8,26 @@ signal execution_failed(error: Dictionary)
 signal execution_finished
 signal execution_cancelled
 signal call_requested(method: String, args: Array, request_id: int, generation: int)
+signal step_waiting_changed(waiting: bool)
 
 const MAX_MESSAGE := 131072
 const MAX_SOURCE := 16000
 const MAX_OUTPUT := 16000
 const MAX_REQUESTS := 2000
+
+# State queries and internal delays belong to the surrounding action.
+const CALLS_WITHOUT_STEPS := [
+	"robot.position",
+	"robot.target_position",
+	"robot.target_reached",
+	"robot.can_move",
+	"robot.scan",
+	"robot.get_state",
+	"robot.items_remaining",
+	"robot.exit_unlocked",
+	"board.has_conflict",
+	"_wait",
+]
 
 var python_executable := ""
 var max_runtime_seconds := 60.0
@@ -33,6 +48,9 @@ var _output := PackedByteArray()
 var _printed := 0
 var _requests := 0
 var _pending_id := 0
+var _step_mode := false
+var _step_requested := false
+var _step_wait_started_at: int = -1
 
 var _init_data: Dictionary = {}   # NEW variable for transferring Godot data to Python
 
@@ -89,6 +107,46 @@ func run_code(source: String, init_data: Dictionary = {}) -> bool:
 	return true
 
 
+## Arm the next run with its first action already allowed.
+func prepare_step_run() -> void:
+	if not is_running:
+		_step_mode = true
+		_step_requested = true
+
+
+func is_waiting_for_step() -> bool:
+	return _step_wait_started_at >= 0
+
+
+func advance_step() -> void:
+	if not is_running or not is_waiting_for_step():
+		return
+
+	_started_at += Time.get_ticks_msec() - _step_wait_started_at
+	_step_wait_started_at = -1
+	_step_requested = true
+	step_waiting_changed.emit(false)
+
+
+## Called before each new game action, and between units of a multi-step action.
+func wait_for_step() -> bool:
+	if not _step_mode:
+		return true
+
+	var run_generation := generation
+	if not _step_requested:
+		_step_wait_started_at = Time.get_ticks_msec()
+		step_waiting_changed.emit(true)
+		while is_running and generation == run_generation and not _step_requested:
+			await get_tree().process_frame
+
+	if not is_running or generation != run_generation:
+		return false
+
+	_step_requested = false
+	return true
+
+
 func cancel() -> void:
 	if is_running:
 		_cleanup()
@@ -112,7 +170,7 @@ func _process(_delta: float) -> void:
 		return
 	var elapsed := (Time.get_ticks_msec() - _started_at) / 1000.0
 	var timeout := max_runtime_seconds if _authenticated else startup_timeout_seconds
-	if elapsed > timeout:
+	if not is_waiting_for_step() and elapsed > timeout:
 		_fail("Execution timed out; check your loops." if _authenticated else "Python startup timed out. Check your Python executable.")
 		return
 	if _peer == null and _server.is_connection_available():
@@ -185,7 +243,10 @@ func _handle_message(message: Dictionary) -> void:
 				_fail("Invalid game API arguments.")
 				return
 			_pending_id = _requests
-			call_requested.emit(message["method"], message["args"], _pending_id, generation)
+			var method: String = message["method"]
+			if method not in CALLS_WITHOUT_STEPS and not await wait_for_step():
+				return
+			call_requested.emit(method, message["args"], _pending_id, generation)
 		"output":
 			var content := str(message.get("text", ""))
 			_printed += content.length()
@@ -234,7 +295,13 @@ func _cleanup() -> void:
 	_pending_id = 0
 	_requests = 0
 	_printed = 0
+	var was_waiting := is_waiting_for_step()
+	_step_wait_started_at = -1
+	_step_requested = false
+	_step_mode = false
 	is_running = false
+	if was_waiting:
+		step_waiting_changed.emit(false)
 	running_changed.emit(false)
 	
 	_init_data.clear()		# NEW

@@ -203,6 +203,13 @@ layout_mode = 2
 size_flags_horizontal = 6
 text = "Submit"
 
+[node name="StepButton" type="Button" parent="CodeWindow/CodeWindowPanelContainer/VBoxContainer/ButtonContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 6
+tooltip_text = "Run the next game action or one tile of a move."
+text = "Step"
+
 [node name="StopButton" type="Button" parent="CodeWindow/CodeWindowPanelContainer/VBoxContainer/ButtonContainer" unique_id=2010655246]
 unique_name_in_owner = true
 layout_mode = 2

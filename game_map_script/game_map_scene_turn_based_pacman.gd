@@ -3,13 +3,16 @@ extends GameMapScene
 @onready var road_tiles: TileMapLayer = $RoadTileMapLayer
 
 @onready var mc_body: mcBody = $MCBody
-@onready var enemy_body: mcBody = $EnemyBody
+@onready var enemy_bodies: Array[mcBody] = [
+	$EnemyBody as mcBody,
+	$EnemyBody2 as mcBody,
+]
 
 @onready var items_container: Node2D = $Items
 @onready var item_template: Sprite2D = $Items/ItemTemplate
 
 
-const POWER_REQUIRED: int = 3
+const POWER_REQUIRED: int = 1
 
 const MOVE_DIRECTIONS: Dictionary = {
 	"robot.move_up": Vector2i.UP,
@@ -36,7 +39,7 @@ const ARENA_ROWS: Array[String] = [
 	"###########",
 	"#R..#...E.#",
 	"#P#.#.#.#.#",
-	"#P...P....#",
+	"#P...PE...#",
 	"#.#.#.#.#.#",
 	"#P.......P#",
 	"###########",
@@ -44,15 +47,15 @@ const ARENA_ROWS: Array[String] = [
 
 
 var robot_start_cell: Vector2i = Vector2i.ZERO
-var enemy_start_cell: Vector2i = Vector2i.ZERO
+var enemy_start_cells: Array[Vector2i] = []
 
 var power_cells: Array[Vector2i] = []
 var power_item_nodes: Array[Sprite2D] = []
 
-var power_collected: int = 0
+var has_power_chip: bool = false
 var turn_number: int = 0
 
-var enemy_alive: bool = true
+
 var level_finished: bool = false
 
 ## Use one of the existing Road tiles from the scene as a map sample.
@@ -80,6 +83,7 @@ func _cache_road_sample() -> void:
 func _build_arena() -> void:
 	road_tiles.clear()
 	power_cells.clear()
+	enemy_start_cells.clear()
 	
 	for y in range(ARENA_ROWS.size()):
 		var row: String = ARENA_ROWS[y]
@@ -109,7 +113,7 @@ func _build_arena() -> void:
 					robot_start_cell = cell
 				
 				"E":
-					enemy_start_cell = cell
+					enemy_start_cells.append(cell)
 				
 				"P":
 					power_cells.append(cell)
@@ -152,10 +156,15 @@ func _ready() -> void:
 	super._ready()
 	
 	robot_api.body = mc_body
-	robot_api.target_body = enemy_body
 	
 	_cache_road_sample()
 	_build_arena()
+	
+	assert(
+		enemy_start_cells.size() == enemy_bodies.size(),
+		"The number of E markers must match the number of enemy nodes."
+	)
+	
 	_create_power_items()
 	
 	compiler.call_requested.connect(_on_call_requested)
@@ -171,42 +180,59 @@ func setup(hint_label_input: Label) -> void:
 	super.setup(hint_label_input)
 	
 	hints.append_array([
-		"Every successful robot move gives the enemy one turn.",
-		"The enemy uses BFS to follow the shortest path.",
-		"Collect 3 Power Chips before touching the enemy.",
+		"Each live enemy moves once after every successful robot move.",
+		"Enemies use BFS to chase the robot.",
+		"Carry one Power Chip at a time. Defeating an enemy spends it.",
+		"Enemies attack first on occupied tiles. Any Power Chip on that tile stays on the floor.",
 		"Use robot.get_state() to inspect the arena.",
-		"Recalculate your route after every turn because the enemy moves.",
+		"Find another Power Chip after each defeat. Uncollected chips stay on the map.",
 	])
 	
 func level_reset() -> void:
 	compiler.cancel()
 	robot_api.stop()
-	enemy_body.cancel_pending_movement()
 
 	level_finished = false
-	enemy_alive = true
-
-	power_collected = 0
+	has_power_chip = false
 	turn_number = 0
 
-	mc_body.visible = true
-	enemy_body.visible = true
-
+	mc_body.show()
 	mc_body.snap_to_cell(robot_start_cell)
-	enemy_body.snap_to_cell(enemy_start_cell)
+	$MCBody/AnimatedSprite2D.play(&"default")
 
-	var robot_sprite := $MCBody/AnimatedSprite2D as AnimatedSprite2D
+	for index in range(enemy_bodies.size()):
+		var enemy: mcBody = enemy_bodies[index]
+		enemy.snap_to_cell(enemy_start_cells[index])
+		enemy.show()
 
-	var enemy_sprite := $EnemyBody/AnimatedSprite2D as AnimatedSprite2D
-
-	robot_sprite.play("default")
-	enemy_sprite.play("default")
+		var sprite := enemy.get_node("AnimatedSprite2D") as AnimatedSprite2D
+		sprite.play(&"default")
 
 	for item in power_item_nodes:
-		item.visible = true
+		item.show()
 
 	_set_power_item_positions()
-	_update_status("Collect 3 Power Chips, then defeat the enemy.")
+	_update_status()
+	
+
+## For grid collision and scan()
+func _enemy_at(cell: Vector2i) -> mcBody:
+	for enemy in enemy_bodies:
+		if enemy.visible and enemy.get_cell() == cell:
+			return enemy
+		
+	return null
+
+
+## For victory conditions and on-screen text
+func _enemies_remaining() -> int:
+	var count: int = 0
+	
+	for enemy in enemy_bodies:
+		if enemy.visible:
+			count += 1
+		
+	return count
 	
 	
 func _update_status(message: String = "") -> void:
@@ -215,72 +241,54 @@ func _update_status(message: String = "") -> void:
 		
 	var charged_text := "NO"
 	
-	if power_collected >= POWER_REQUIRED:
+	if has_power_chip:
 		charged_text = "YES"
 	
 	HintLabel.text = (
-		"Turn: %d | Power: %d/%d | Charged: %s"
+		"Turn: %d | Enemies left: %d | Power: %d/%d | Charged: %s"
 		% [
 			turn_number,
-			power_collected,
+			_enemies_remaining(),
+			int(has_power_chip),
 			POWER_REQUIRED,
 			charged_text,
 		]
 	)
 	
-	if not message.is_empty():
-		HintLabel.text += "\n" + message
+	if message.is_empty():
+		message = "Ready to defeat one enemy." if has_power_chip else "Find a Power Chip before touching an enemy."
+	HintLabel.text += "\n" + message
 		
 
-##  Collect Power Chips
+## Leave the chip on the map if the robot is already charged.
 func _collect_power_at(cell: Vector2i) -> void:
-	for index in range(power_cells.size()):
-		if power_cells[index] != cell:
-			continue
-		
-		var item: Sprite2D = power_item_nodes[index]
-		
-		if not item.visible:
-			return
-		
-		item.visible = false
-		power_collected += 1
-		mc_body.collect()
-		
-		if power_collected >= POWER_REQUIRED:
-			_update_status(
-				"Power ready! Touch the enemy to defeat it."
-			)
-		else:
-			_update_status(
-				"Power Chip collected."
-			)
-		
+	if has_power_chip:
 		return
-		
-## Determine whether it is charged
-func _can_defeat_enemy() -> bool:
-	return power_collected >= POWER_REQUIRED
-	
 
-## Collision Outcome
-## Collision checks must be performed in two scenarios:
-## 1. The Robot moves onto the tile occupied by the Enemy.
-## 2. The Enemy moves onto the tile occupied by the Robot.
-## Returns `true` if the level is completed or failed.
-func _resolve_robot_enemy_collision() -> bool:
-	if not enemy_alive:
-		return false
-	
-	if mc_body.get_cell() != enemy_body.get_cell():
-		return false
-	
-	if _can_defeat_enemy():
-		_finish_level_success()
-	else:
+	for index in range(power_cells.size()):
+		var item: Sprite2D = power_item_nodes[index]
+		if power_cells[index] == cell and item.visible:
+			item.hide()
+			has_power_chip = true
+			mc_body.collect()
+			return
+
+
+func _can_defeat_enemy() -> bool:
+	return has_power_chip
+
+
+## Resolve contact using the chip the robot was already carrying.
+func _resolve_robot_enemy_collision(enemy: mcBody) -> void:
+	if not _can_defeat_enemy():
 		_finish_level_failure()
-	
-	return true
+		return
+
+	has_power_chip = false
+	enemy.hide()
+
+	if _enemies_remaining() == 0:
+		_finish_level_success()
 
 
 func _finish_level_success() -> void:
@@ -288,8 +296,6 @@ func _finish_level_success() -> void:
 		return
 	
 	level_finished = true
-	enemy_alive = false
-	enemy_body.visible = false
 	
 	var robot_sprite := (
 		$MCBody/AnimatedSprite2D as AnimatedSprite2D
@@ -298,11 +304,7 @@ func _finish_level_success() -> void:
 	if robot_sprite.sprite_frames.has_animation(&"happy"):
 		robot_sprite.play(&"happy")
 	
-	HintLabel.text = (
-		"Enemy defeated! "
-		+ "The robot used %d Power Chips in %d turns."
-		% [power_collected, turn_number]
-	)
+	HintLabel.text = "All enemies defeated in %d turns!" % turn_number
 	
 	level_completed.emit()
 	stop_code()
@@ -318,15 +320,12 @@ func _finish_level_failure() -> void:
 		"The enemy caught the robot before it was charged."
 	)
 	
-	level_failed.emit(
-		"Collect at least %d Power Chips before touching the enemy."
-		% POWER_REQUIRED
-	)
+	level_failed.emit("You need one Power Chip for each enemy. Find another chip before contact.")
 	
 	stop_code()
 	
 ## Enemy BFS
-func _find_shortest_path(start: Vector2i, goal: Vector2i) -> Array[Vector2i]:
+func _find_shortest_path(start: Vector2i, goal: Vector2i, blocked_cells: Array[Vector2i]) -> Array[Vector2i]:
 	var frontier: Array[Vector2i] = [start]
 	var frontier_index: int = 0
 	
@@ -348,6 +347,9 @@ func _find_shortest_path(start: Vector2i, goal: Vector2i) -> Array[Vector2i]:
 			
 			if came_from.has(next_cell):
 				continue
+				
+			if blocked_cells.has(next_cell):
+				continue
 			
 			came_from[next_cell] = current
 			frontier.append(next_cell)
@@ -366,33 +368,56 @@ func _find_shortest_path(start: Vector2i, goal: Vector2i) -> Array[Vector2i]:
 	
 	return path
 	
-func _enemy_turn() -> void:
-	if level_finished or not enemy_alive:
-		return
-	
-	var enemy_cell: Vector2i = enemy_body.get_cell()
-	var robot_cell: Vector2i = mc_body.get_cell()
-	
-	var path: Array[Vector2i] = _find_shortest_path(enemy_cell, robot_cell)
-	
-	## path[0] is the enemy's current position.
-	## path[1] is the next cell calculated by BFS.
-	if path.size() < 2:
-		return
-	
-	## The enemy only takes `path[1]` at each step,
-	## moving just one square at a time,
-	## rather than traversing the entire BFS path in a single move.
-	var next_cell: Vector2i = path[1]
-	var direction: Vector2i = next_cell - enemy_cell
-	
-	await enemy_body.tile_movement(Vector2(direction))
-	
-	_resolve_robot_enemy_collision()
+func _run_enemy_phase(run_generation: int) -> void:
+	for enemy in enemy_bodies:
+		if level_finished or compiler.generation != run_generation:
+			return
+
+		if not enemy.visible:
+			continue
+
+		var blocked_cells: Array[Vector2i] = []
+		for other_enemy in enemy_bodies:
+			if other_enemy != enemy and other_enemy.visible:
+				blocked_cells.append(other_enemy.get_cell())
+
+		var from_cell: Vector2i = enemy.get_cell()
+		var goal: Vector2i = mc_body.get_cell()
+		var path: Array[Vector2i] = _find_shortest_path(
+			from_cell, goal, blocked_cells
+		)
+
+		var direction: Vector2i = Vector2i.ZERO
+
+		if path.size() >= 2:
+			direction = path[1] - from_cell
+		else:
+			# 如果另一個敵人堵住通往 Robot 的路，先走一格空路。
+			for fallback_direction in ENEMY_DIRECTIONS:
+				var next_cell: Vector2i = from_cell + fallback_direction
+
+				if road_tiles.get_cell_source_id(next_cell) == -1:
+					continue
+				if blocked_cells.has(next_cell):
+					continue
+
+				direction = fallback_direction
+				break
+
+		if direction == Vector2i.ZERO:
+			continue
+
+		var moved: bool = await enemy.tile_movement(Vector2(direction))
+
+		if compiler.generation != run_generation:
+			return
+
+		if moved and enemy.get_cell() == goal:
+			_resolve_robot_enemy_collision(enemy)
 
 
 ## Create a complete Robot round
-func _execute_player_turn(method: String, args: Array) -> Dictionary:
+func _execute_player_turn(method: String, args: Array, run_generation: int) -> Dictionary:
 	if level_finished:
 		return {
 			"error": "The level has already ended."
@@ -422,33 +447,33 @@ func _execute_player_turn(method: String, args: Array) -> Dictionary:
 	
 	var direction: Vector2i = MOVE_DIRECTIONS[method]
 	
-	var moved: bool = await mc_body.tile_movement(Vector2(direction))
-	
-	## Hitting a wall does not grant the enemy a turn.
-	if not moved:
+	if not mc_body.can_move(direction):
+		_on_mc_bumped_wall()
 		return {"value": false}
 	
-	_collect_power_at(mc_body.get_cell())
-	
-	## The robot moves into an enemy square.
-	if _resolve_robot_enemy_collision():
-		return {"value": true}
+	var moved: bool = await mc_body.tile_movement(Vector2(direction))
+	if not moved or compiler.generation != run_generation:
+		return {"value": false}
 	
 	turn_number += 1
-	
-	## It is the enemy's turn only after the Robot has successfully completed one square.
-	await _enemy_turn()
+	var arrival_cell: Vector2i = mc_body.get_cell()
+	var enemy: mcBody = _enemy_at(arrival_cell)
+
+	# An occupied tile is an encounter. Its chip stays on the floor.
+	if enemy != null:
+		_resolve_robot_enemy_collision(enemy)
+	else:
+		_collect_power_at(arrival_cell)
 	
 	if not level_finished:
+		await _run_enemy_phase(run_generation)
+	
+	if compiler.generation == run_generation and not level_finished:
 		_update_status()
 	
 	return {"value": true}
 	
-## The turn order is now: Player calls move-> Robot completes an animation for one tile
-## -> Collect the Power Chip on that tile -> Check if the Robot has collided with an enemy
-## -> Turn + 1 -> Enemy moves one tile using BFS -> Check if the Enemy has collided with the Robot
-## -> Respond to the Python worker -> Player’s next line of Python code begins
-## This prevents the Robot and the Enemy from running around randomly at the same time.
+## After the robot steps, resolve contact or pick up a chip. Then run the enemy phase before replying to Python.
 
 
 ## Working with Python APIs
@@ -456,7 +481,7 @@ func _on_call_requested(method: String, args: Array, request_id: int, ticket: in
 	var result: Dictionary
 	
 	if MOVE_DIRECTIONS.has(method):
-		result = await _execute_player_turn(method, args)
+		result = await _execute_player_turn(method, args, ticket)
 	
 	else:
 		match method:
@@ -520,14 +545,21 @@ func _get_game_state() -> Dictionary:
 			])
 	
 	var robot_cell: Vector2i = mc_body.get_cell()
-	var enemy_cell: Vector2i = enemy_body.get_cell()
+	var enemy_positions: Array = []
+	
+	for enemy in enemy_bodies:
+		if enemy.visible:
+			var cell: Vector2i = enemy.get_cell()
+			enemy_positions.append([cell.x, cell.y])
 	
 	return {
 		"position": [robot_cell.x, robot_cell.y],
-		"enemy_position": [enemy_cell.x, enemy_cell.y],
+		"enemy_positions": enemy_positions,
+		"enemies_remaining": enemy_positions.size(),
+		"enemy_position": enemy_positions[0] if not enemy_positions.is_empty() else null,
 		"walkable_cells": walkable_cells,
 		"power_items": remaining_items,
-		"power": power_collected,
+		"power": int(has_power_chip),
 		"power_required": POWER_REQUIRED,
 		"can_defeat_enemy": _can_defeat_enemy(),
 		"turn": turn_number,
@@ -538,7 +570,7 @@ func _describe_cell(cell: Vector2i) -> String:
 	if road_tiles.get_cell_source_id(cell) == -1:
 		return "wall"
 	
-	if enemy_alive and cell == enemy_body.get_cell():
+	if _enemy_at(cell) != null:
 		return "enemy"
 	
 	for index in range(power_cells.size()):
@@ -574,15 +606,14 @@ func execute_code(code_text: String) -> void:
 	compiler.run_code(code_text)
 
 
-func stop_code() -> void:
-	enemy_body.cancel_pending_movement()
-	super.stop_code()
-
-
 func _on_running_changed(running: bool) -> void:
-	if not running:
-		robot_api.stop()
-		enemy_body.cancel_pending_movement()
+	if running:
+		return
+	
+	robot_api.stop()
+	
+	for enemy in enemy_bodies:
+		enemy.cancel_pending_movement()
 
 
 func _on_execution_finished() -> void:
@@ -593,7 +624,6 @@ func _on_execution_finished() -> void:
 
 
 func _on_execution_cancelled() -> void:
-	enemy_body.cancel_pending_movement()
 	
 	if not level_finished:
 		_update_status("Execution stopped.")

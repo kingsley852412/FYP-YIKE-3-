@@ -260,3 +260,19 @@ modulate = Color(1, 0, 0, 0.78431374)
 position = Vector2(0, 2)
 sprite_frames = ExtResource("8_bs2tk")
 autoplay = "default"
+
+[node name="EnemyBody2" type="CharacterBody2D" parent="." unique_id=753807628]
+z_index = 2
+position = Vector2(33, 31)
+scale = Vector2(4, 4)
+script = ExtResource("5_tifn6")
+metadata/_edit_group_ = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="EnemyBody2" unique_id=507467640]
+shape = SubResource("CircleShape2D_f2txt")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="EnemyBody2" unique_id=145878611]
+modulate = Color(0.75631684, 0.45373768, 0, 0.78431374)
+position = Vector2(0, 2)
+sprite_frames = ExtResource("8_bs2tk")
+autoplay = "default"

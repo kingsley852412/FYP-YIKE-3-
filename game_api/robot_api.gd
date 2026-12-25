@@ -16,6 +16,7 @@ var max_array_swap: int		# this is for Limiting Max number of Swap to the array,
 
 var body: mcBody
 var target_body: mcBody
+var step_runner: PythonRunner
 
 var hanoi_scene: Node2D = null
 
@@ -336,6 +337,11 @@ func _dispatch_robot(method: String, args: Array) -> Dictionary:
 		if steps_used >= max_movement_steps:
 			return {"error": "Movement limit exceeded ({0} steps per run)".format([max_movement_steps])}
 	
+		# The runner already granted the first tile of this API call.
+		if index > 0 and step_runner != null:
+			if not await step_runner.wait_for_step() or ticket != _generation:
+				return {"error": "Execution cancelled"}
+
 		steps_used += 1
 	
 		var moved := await body.tile_movement(Vector2(DIRECTIONS[direction_name]))

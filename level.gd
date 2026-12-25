@@ -27,6 +27,7 @@ extends Control
 
 ## Shows the next hint in the level's hint list.
 @onready var hint_button: Button = %HintButton
+@onready var step_button: Button = %StepButton
 @onready var stop_button: Button = %StopButton
 @onready var output_text: TextEdit = %OutputText
 
@@ -418,26 +419,482 @@ def explore():
 explore()
 """,
 
-	21: """# HARD 01 — TURN-BASED ENEMY
-
-# Every successful Robot move gives the enemy one turn.
-# Collect 3 Power Chips before touching the enemy.
-# The enemy follows the shortest path using BFS.
+	21: """# HARD 01 — TURN-BASED ENEMIES
+# Each successful move gives every live enemy one move.
+# Carry one Power Chip at a time. Contact spends it to defeat one enemy.
+# An enemy on the tile you enter attacks before you can pick up its chip.
 
 state = robot.get_state()
-
 print("Robot:", state["position"])
-print("Enemy:", state["enemy_position"])
+print("Enemies:", state["enemy_positions"])
 print("Power:", state["power"], "/", state["power_required"])
 
 # TODO:
-# 1. Find a route to the Power Chips.
-# 2. Recalculate after every enemy move.
-# 3. Avoid the enemy until can_defeat_enemy is True.
-# 4. Move onto the enemy's cell to defeat it.
+# 1. Find a Power Chip while avoiding enemies.
+# 2. Use the chip to defeat one enemy.
+# 3. Read the new state, then find another chip if any enemies remain.
 """,
 }
 
+<<<<<<< Updated upstream
+=======
+## Full working answer code, shown only when SceneManager.debug_mode is on.
+## Level 20 is intentionally left to its starter code.
+const DEBUG_CODE_TEXT: Dictionary = {
+	1: """robot.move_down(4)
+robot.move_right(5)
+robot.rescue()
+""",
+
+	2: """a = 2 + 2
+b = 4 - 1
+print("a is", a)
+print("b is", b)
+robot.move_right(a)
+robot.move_down(b)
+robot.rescue()
+""",
+
+	3: """robot.move_right(4)
+
+if robot.target_reached():
+	print("im standing on target")
+    robot.rescue()
+else:
+	print("im NOT standing on target")
+""",
+
+	4: """robot.move_down(3)
+goal = robot.target_position
+while robot.position[0] < goal[0]:
+    robot.move_right()
+if robot.position[1] < goal[1]:
+    robot.move_down()
+if robot.target_reached():
+    robot.rescue()
+""",
+
+	5: """goal = robot.target_position
+while robot.position[0] < goal[0]:
+    robot.move_right()
+while robot.position[0] > goal[0]:
+    robot.move_left()
+while robot.position[1] < goal[1]:
+    robot.move_down()
+while robot.position[1] > goal[1]:
+    robot.move_up()
+if robot.target_reached():
+    robot.rescue()
+""",
+
+	6: """robot.move_right(1)
+robot.move_down(4)
+
+robot.move_up()
+robot.move_right(6)
+robot.move_down()
+
+if robot.target_reached():
+    robot.rescue()
+""",
+
+	7: """for c in cords:
+    robot.goto(c)
+    robot.collect()
+""",
+
+	8: """here = robot.position
+best = pillars[0]
+best_dist = abs(best[0] - here[0]) + abs(best[1] - here[1])
+for pillar in pillars:
+    dist = abs(pillar[0] - here[0]) + abs(pillar[1] - here[1])
+    if dist < best_dist:
+        best_dist = dist
+        best = pillar
+robot.goto(best)
+robot.rescue()
+""",
+
+	9: """remaining = target
+for coin in coins:
+    while remaining >= coin:
+        robot.insert_coin(coin)
+        remaining -= coin
+""",
+
+	10: """best_start = 0
+best_length = 0
+run_start = 0
+run_length = 0
+for i in range(len(awake)):
+    if not awake[i]:
+        if run_length == 0:
+            run_start = i
+        run_length += 1
+        if run_length > best_length:
+            best_length = run_length
+            best_start = run_start
+    else:
+        run_length = 0
+robot.sneak(best_start, best_length)
+""",
+
+	11: """for i in range(len(array)):
+    if array[i] == 1:
+        robot.submit(i)
+        break
+""",
+
+	12: """def binary_search(target):
+    low = 0
+    high = len(array) - 1
+
+    while low <= high:
+        mid = (low + high) // 2
+        guess = array[mid]
+
+        if guess == target:
+            return mid
+        elif guess < target:
+            low = mid + 1
+        else:
+            high = mid - 1
+
+robot.submit(binary_search(42))
+""",
+
+	13: """def bubble_sort(array):
+    n = len(array)
+    for i in range(n):
+        swapped = False
+        for j in range(0, n - i - 1):
+            if array[j] > array[j + 1]:
+                array.swap(j, j + 1)
+                swapped = True
+        if not swapped:
+            break
+    return array
+
+bubble_sort(array)
+robot.submit(array)
+""",
+
+	14: """def quick_sort(array, low=0, high=None):
+    if high is None:
+        high = len(array) - 1
+
+    if low < high:
+        pi = partition(array, low, high)
+        quick_sort(array, low, pi - 1)
+        quick_sort(array, pi + 1, high)
+
+def partition(array, low, high):
+    pivot = array[high]
+    i = low - 1
+
+    for j in range(low, high):
+        if array[j] <= pivot:
+            i += 1
+            array.swap(i, j)
+
+    array.swap(i + 1, high)
+    return i + 1
+
+quick_sort(array)
+robot.submit(array)
+""",
+
+	15: """# Break the Walls!
+num_of_walls = 4
+wall_height = len(array) // num_of_walls
+
+for w in range(num_of_walls):
+    wall_start = w * wall_height
+    wall_end = wall_start + wall_height - 1
+
+    min_sum = 99999999
+    current_sum = 0
+    current_start = wall_start
+    best_start = wall_start
+    best_end = wall_start
+
+    for i in range(wall_start, wall_end + 1):
+        current_sum += array[i]
+
+        if current_sum < min_sum:
+            min_sum = current_sum
+            best_start = current_start
+            best_end = i
+
+        if current_sum > 0:
+            current_sum = 0
+            current_start = i + 1
+
+	print(f"Wall {w}: Weak point from index {best_start} to {best_end}, Sum: {min_sum}")
+    robot.breakthrough(best_start, best_end)
+""",
+
+	16: """def hanoi(n, source, target, auxiliary):
+    if n == 0:
+        return
+    hanoi(n - 1, source, auxiliary, target)
+    tower.move(source, target)
+    hanoi(n - 1, auxiliary, target, source)
+
+hanoi(num_disks, 0, 2, 1)
+""",
+
+	17: """def solve(row):
+    if row == N:
+        board.submit()
+        return
+
+    for col in range(N):
+        board.place(row, col)
+        if not board.has_conflict():
+            solve(row + 1)
+        board.revert()
+
+solve(0)
+""",
+
+	21: """# Pick up one chip, then draw the enemies toward the left corridor.
+robot.move_down()
+robot.move_up()
+robot.move_down()
+robot.move_down()
+
+# Spend the first chip by stepping onto the nearer enemy.
+robot.move_right()
+
+# Pick up the chip you left in the corridor and face the last enemy.
+robot.move_left()
+robot.move_right()
+robot.move_right()
+""",
+}
+
+## Mission briefing text shown in the Level-level MissionDrawer.
+## `title` appears in the always-visible bar; `body` is BBCode for the drawer.
+const MISSION_TEXT: Dictionary = {
+	1: {
+		"title": "First Rescue",
+		"body": """[b]Objective[/b]
+Move the robot onto the target, then call [code]robot.rescue()[/code].
+
+[b]Movement commands[/b]
+[code]robot.move_up()[/code]  [code]robot.move_down()[/code]
+[code]robot.move_left()[/code]  [code]robot.move_right()[/code]
+
+[b]Tip[/b]
+You can pass a number of tiles, e.g. [code]robot.move_right(3)[/code].""",
+	},
+	2: {
+		"title": "Variable Arithmetic",
+		"body": """[b]Objective[/b]
+Use variables and arithmetic to plan the movement, reach the target, and call [code]robot.rescue()[/code].
+
+[b]Try this[/b]
+Store a number in a variable, change it with [code]+ - * /[/code], then pass it to a move command such as [code]robot.move_right(a)[/code].
+
+[b]Remember[/b]
+The starter values do not reach the target yet. Change the numbers!""",
+	},
+	3: {
+		"title": "Fix the Wrong Code",
+		"body": """[b]Objective[/b]
+Fix the starter code so the robot reaches the target and calls [code]robot.rescue()[/code].
+
+[b]Check[/b]
+[code]robot.target_reached()[/code] tells you whether the robot is on the target. Use it in your [code]if / else[/code].
+
+[b]Tip[/b]
+Use consistent indentation, and check that each branch does the right thing.""",
+	},
+	4: {
+		"title": "Find the Target",
+		"body": """[b]Objective[/b]
+The target can appear in a different place each reset. Use [code]robot.target_reached()[/code] to detect it, explore the room, then call [code]robot.rescue()[/code].
+
+[b]Tip[/b]
+Plan a path that checks the possible target cells. Moving onto the target is not enough — you must rescue it.""",
+	},
+	5: {
+		"title": "Minimum Steps",
+		"body": """[b]Objective[/b]
+Reach the random target using the smallest possible number of moves, then call [code]robot.rescue()[/code].
+
+[b]Useful properties[/b]
+[code]robot.position[/code] and [code]robot.target_position[/code] both return an (x, y) pair.
+
+[b]Step limit[/b]
+Your step budget equals the Manhattan distance to the target. Each tile moved costs one step, so do not waste moves.""",
+	},
+	6: {
+		"title": "Exploding Wall",
+		"body": """[b]Objective[/b]
+Reach the target and call [code]robot.rescue()[/code]. The tunnel is blocked at first.
+
+[b]Hint[/b]
+The blue tile is a pressure plate — stepping on it opens the tunnel. Each move accepts a step count, e.g. [code]robot.move_right(3)[/code].""",
+	},
+	7: {
+		"title": "Multiple Collection",
+		"body": """[b]Objective[/b]
+Collect every target. [code]cords[/code] is a list of (x, y) target positions supplied to your code.
+
+[b]Commands[/b]
+[code]robot.goto(position)[/code] moves to that position.
+[code]robot.collect()[/code] collects the target under the robot.
+
+Use a loop over [code]cords[/code]. The level completes automatically after the last target is collected.""",
+	},
+	8: {
+		"title": "Nearest Charging Pillar",
+		"body": """[b]Objective[/b]
+The robot's battery is low. Find the closest charging pillar, reach it, then call [code]robot.rescue()[/code].
+
+[b]You receive[/b]
+[code]pillars[/code] — a list of (x, y) positions for every pillar.
+
+[b]Manhattan distance[/b]
+distance = [code]abs(x - px) + abs(y - py)[/code]. Find the pillar with the smallest distance.
+
+[b]Movement[/b]
+You have exactly enough steps to reach the closest pillar. [code]robot.move_*[/code] and [code]robot.goto[/code] both use this budget. Tied closest pillars are all allowed.
+
+[code]robot.target_position[/code] and [code]robot.target_reached()[/code] are not available in this level.""",
+	},
+	9: {
+		"title": "Power for a Price",
+		"body": """[b]Objective[/b]
+The rescue robot found an emergency charging terminal. Its last power cell will be released only after the POWER FEE is paid exactly in Charge Tokens. Pay with the fewest tokens possible.
+
+[b]You receive[/b]
+[code]target[/code] — the POWER FEE, a whole number from 10 to 99.
+[code]coins[/code] — the accepted Charge Token values, largest first: 10, 5, 2 and 1.
+
+[b]Paying[/b]
+Call [code]robot.insert_coin(value)[/code] for each token you want to insert. A token larger than the amount still due is rejected and changes nothing. A valid token returns True; a rejected one returns False.
+
+[b]To win[/b]
+Pay exactly the POWER FEE with the minimum number of Charge Tokens. Paying the exact amount with too many tokens fails.""",
+	},
+	10: {
+		"title": "The Sleeping Mushroom",
+		"body": """[b]Objective[/b]
+The giant mushroom is blocking the path. Cross from START to EXIT while it sleeps.
+
+[b]You receive[/b]
+[code]awake[/code] — a normal list of 30 booleans. At timestep i, the mushroom is awake when [code]awake[lb]i[rb][/code] is True and asleep when it is False.
+
+[b]What to do[/b]
+Find the single longest consecutive run of asleep timesteps, then call [code]robot.sneak(start, length)[/code] once. The window covers start through start + length - 1.
+
+[b]Careful[/b]
+The window must be entirely asleep. Touching an awake timestep loses. A safe but shorter window is too short to reach the exit and also loses. You only get one sneak attempt per run.""",
+	},
+	11: {
+		"title": "Linear Search",
+		"body": """[b]Objective[/b]
+[code]array[/code] contains 33 numbers. Find the index of the value 1, then call [code]robot.submit(index)[/code].
+
+[b]How the array works[/b]
+Reading an element with [code]array[lb]i[rb][/code] makes the robot walk there and reveal it. Use a loop to check the elements from the beginning.
+
+[b]Limit[/b]
+You may read at most 33 elements.""",
+	},
+	12: {
+		"title": "Binary Search",
+		"body": """[b]Objective[/b]
+[code]array[/code] is a sorted list of numbers. Find the index of 42 using binary search, then call [code]robot.submit(index)[/code].
+
+[b]Binary search[/b]
+Keep a low and high boundary. Check the middle element, then discard the half that cannot contain 42.
+
+[b]Limit[/b]
+Every array read is counted — a correct binary search needs only about 6 reads.""",
+	},
+	13: {
+		"title": "Bubble Sort",
+		"body": """[b]Objective[/b]
+Sort [code]array[/code] into ascending order with bubble sort, then call [code]robot.submit(array)[/code].
+
+[b]How it works[/b]
+Compare neighbouring elements. If they are out of order, call [code]array.swap(j, j + 1)[/code]. Repeat passes until a full pass makes no swaps.
+
+Only [code]array.swap(i, j)[/code] changes the game's array — a normal Python swap does not count.""",
+	},
+	14: {
+		"title": "Quick Sort",
+		"body": """[b]Objective[/b]
+Sort [code]array[/code] into ascending order with quick sort, then call [code]robot.submit(array)[/code].
+
+[b]How it works[/b]
+Choose a pivot. Partition smaller values to its left and larger values to its right, then recursively sort both sides. Use [code]array.swap(i, j)[/code] to swap elements.
+
+[b]Limits[/b]
+This level sets strict limits on the number of array reads and swaps, so use quick sort rather than a simple O(n²) sort.""",
+	},
+	15: {
+		"title": "Break the Walls",
+		"body": """[b]Objective[/b]
+[code]array[/code] contains 32 values arranged as 4 walls of 8 values each. For every wall, find its minimum-sum contiguous subarray, then call [code]robot.breakthrough(start_index, end_index)[/code] with inclusive indexes.
+
+[b]Good to know[/b]
+Values may be negative. For each wall separately, remember the running sum and the best start/end found so far. The attack must match the wall's minimum sum to break it.""",
+	},
+	16: {
+		"title": "Tower of Hanoi",
+		"body": """[b]Objective[/b]
+Move every disk from the left pillar (0) to the right pillar (2).
+
+[b]Commands[/b]
+[code]tower.move(from_pillar, to_pillar)[/code] moves the top disk between pillars 0, 1 and 2. Never place a larger disk on a smaller one. [code]num_disks[/code] is provided.
+
+[b]Hint[/b]
+Solve n disks recursively: move n-1 disks out of the way, move the largest disk, then move the n-1 disks onto it.""",
+	},
+	17: {
+		"title": "K-Queens",
+		"body": """[b]Objective[/b]
+Place N queens on an N×N board so that no two queens attack each other.
+
+[b]Commands[/b]
+[code]board.place(row, col)[/code] places a queen.
+[code]board.has_conflict()[/code] checks the current placement.
+[code]board.revert()[/code] removes the most recently placed queen.
+[code]board.submit()[/code] submits the completed board.
+
+[b]Hint[/b]
+Try one row at a time. If a choice leads to a dead end, revert it and try the next column — recursion with backtracking.""",
+	},
+	20: {
+		"title": "Maze Exploration",
+		"body": """[b]Objective[/b]
+The robot can only observe its current position and its four neighbouring cells. Explore the unknown maze and collect every Data Fragment.
+
+[b]Rules[/b]
+The maze layout is hidden. Use your exploration state and the robot's scanning tools. The exit unlocks only after the required items are collected. Return to the starting cell to finish.
+
+[b]Starter[/b]
+The starter includes a [code]visited[/code] set and an [code]explore()[/code] outline. Build your traversal step by step.""",
+	},
+	21: {
+		"title": "Turn-Based Enemies",
+		"body": """[b]Objective[/b]
+Defeat all enemies. Each Power Chip defeats one enemy and is spent on contact.
+
+[b]Rules[/b]
+The robot holds one chip at a time. Extra chips stay on the map until you need them. Each live enemy moves one tile after a successful robot move. An enemy on the tile you enter attacks first. That tile's chip stays on the floor, even if you defeat the enemy.
+
+[b]Starter[/b]
+Use [code]robot.get_state()[/code] to check your charge, remaining chips, and enemy positions after each turn."""
+	},
+}
+
+>>>>>>> Stashed changes
 ## Builds the level UI: instantiates the level scene, embeds it, and connects
 ## the three buttons.
 ##
@@ -497,10 +954,13 @@ func _ready() -> void:
 	
 	stop_button.disabled = true
 	stop_button.pressed.connect(game_map_scene.stop_code)
+	step_button.pressed.connect(_on_step_pressed)
+	game_map_scene.compiler.step_waiting_changed.connect(_on_step_waiting_changed)
 
 	# initializing code input box to default text content
 	reset_code_input(current_level)
 
+<<<<<<< Updated upstream
 	## Submit handler.
 	## Resets the level, runs the player's code, and locks Submit + Reset for
 	## the full duration of execution (including all awaited movement steps).
@@ -515,6 +975,9 @@ func _ready() -> void:
 			code_text_edit.deselect()
 			game_map_scene.execute_code(code_text_edit.text)
 	)
+=======
+	submit_button.pressed.connect(_start_program.bind(false))
+>>>>>>> Stashed changes
 	
 	## Reset handler. Restores the level to its start state.
 	reset_button.pressed.connect(
@@ -736,7 +1199,45 @@ func _play_reset_transition() -> void:
 	exit_button.disabled = false
 	_on_execution_state_changed(false)
 
+func _start_program(step_by_step: bool) -> void:
+	var runner: PythonRunner = game_map_scene.compiler
+	if reset_transition_running or runner.is_running:
+		return
+
+	mission_drawer.close()
+	game_map_scene.level_reset()
+	output_text.text = ""
+	code_text_edit.deselect()
+
+	if step_by_step:
+		runner.prepare_step_run()
+	game_map_scene.execute_code(code_text_edit.text)
+
+
+func _on_step_pressed() -> void:
+	if reset_transition_running:
+		return
+
+	AudioManager.play_click()
+	var runner: PythonRunner = game_map_scene.compiler
+	if runner.is_running:
+		runner.advance_step()
+	else:
+		_start_program(true)
+
+
+func _on_step_waiting_changed(_waiting: bool) -> void:
+	_update_step_button(game_map_scene.compiler.is_running)
+
+
+func _update_step_button(running: bool) -> void:
+	step_button.disabled = reset_transition_running or (
+		running and not game_map_scene.compiler.is_waiting_for_step()
+	)
+
+
 func _on_execution_state_changed(running: bool) -> void:
+	_update_step_button(running)
 	# All operations must remain locked during the cloud transition.
 	if reset_transition_running:
 		submit_button.disabled = true

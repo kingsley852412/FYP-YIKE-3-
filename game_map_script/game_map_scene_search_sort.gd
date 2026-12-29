@@ -100,7 +100,8 @@ func level_reset() -> void:
 	compiler.cancel()
 	robot_api.stop()
 	
-	var mc_body_spawn_point: Vector2i = Vector2i(5, 3) if SceneManager.selected_level in [11, 12, 13, 14] else Vector2i(1, 3)
+	# Search/sort levels: Linear Search 11, Bubble Sort 12, Binary Search 13, Quick Sort 15.
+	var mc_body_spawn_point: Vector2i = Vector2i(5, 3) if SceneManager.selected_level in [11, 12, 13, 15] else Vector2i(1, 3)
 	mc_body.snap_to_cell(mc_body_spawn_point)
 	var mc_animated_sprite: AnimatedSprite2D = $MCBody/AnimatedSprite2D
 	mc_animated_sprite.play("default")

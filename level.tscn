@@ -44,6 +44,12 @@ theme_override_font_sizes/font_size = 32
 theme_override_styles/normal = SubResource("StyleBoxFlat_5xgho")
 text = "Level 1 demo"
 
+[node name="SpeedButton" type="Button" parent="VBoxContainer/HBoxContainer2" unique_id=1680469871]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+text = "SPEED: 1x"
+
 [node name="ExitButton" type="Button" parent="VBoxContainer/HBoxContainer2" unique_id=1766664081]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 0)

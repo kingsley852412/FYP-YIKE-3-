@@ -251,7 +251,7 @@ func _play_sneak_animation(
 
 
 func _wait_for_tick(ticket: int) -> bool:
-	await get_tree().create_timer(sneak_tick_seconds).timeout
+	await get_tree().create_timer(GameSpeed.get_scaled_duration(sneak_tick_seconds)).timeout
 	return _is_animation_live(ticket)
 
 
@@ -267,7 +267,9 @@ func _tween_robot_to_progress(progress: float, ticket: int) -> bool:
 
 	var tween := create_tween()
 	_sneak_tween = tween
-	tween.tween_property(mc_body, "position", target, sneak_tick_seconds).set_trans(
+	tween.tween_property(
+		mc_body, "position", target, GameSpeed.get_scaled_duration(sneak_tick_seconds)
+	).set_trans(
 		Tween.TRANS_SINE
 	).set_ease(Tween.EASE_IN_OUT)
 

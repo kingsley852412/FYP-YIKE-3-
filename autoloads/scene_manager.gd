@@ -100,13 +100,16 @@ func _goto(path: String) -> void:
 	var err: int = get_tree().change_scene_to_file(path)
 	assert(err == OK, "SceneManager.goto: failed to change scene to '%s' (error %d)" % [path, err])
 	
-	# wait until current scene code all ended to switch to new scene, avoid error
-	await get_tree().process_frame
+	# Wait for the scene switch and a few extra idle frames so the new scene
+	# finishes its initial loading before the opening tween starts. Otherwise
+	# a long loading frame makes the tween jump ahead to catch up.
+	for frame in range(4):
+		await get_tree().process_frame
 	
 	# 4. 播放开门动画
 	var open_tween := create_tween()
 	open_tween.set_parallel(true)
-	open_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	open_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	open_tween.tween_property(left_door, "position:x", -half_width, 0.4)
 	open_tween.tween_property(right_door, "position:x", screen_size.x, 0.4)
 	await open_tween.finished

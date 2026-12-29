@@ -308,7 +308,9 @@ func play_merge_animation(first_cell, second_cell, merged_value: int) -> bool:
 
 	move_cell_to_merge_point(first_cell)
 	move_cell_to_merge_point(second_cell)
-	await get_tree().create_timer(cell_to_merge_point_duration).timeout
+	await get_tree().create_timer(
+		GameSpeed.get_scaled_duration(cell_to_merge_point_duration)
+	).timeout
 	if not _animation_is_current(animation_token):
 		return false
 
@@ -324,7 +326,9 @@ func play_merge_animation(first_cell, second_cell, merged_value: int) -> bool:
 	reveal_merged_cell(keep_cell, merged_value)
 	consumed_cell.visible = false
 	return_cell_to_slot(keep_cell, keep_cell.home_position)
-	await get_tree().create_timer(cell_to_slot_duration).timeout
+	await get_tree().create_timer(
+		GameSpeed.get_scaled_duration(cell_to_slot_duration)
+	).timeout
 	if not _animation_is_current(animation_token):
 		return false
 
@@ -350,13 +354,16 @@ func walk_robot_to_cell(cell) -> bool:
 ## Pause after the robot reaches a cell. Kept separate so an animation
 ## teammate can change the timing or add a little "examining" effect.
 func wait_at_cell() -> void:
-	await get_tree().create_timer(pause_at_cell).timeout
+	await get_tree().create_timer(GameSpeed.get_scaled_duration(pause_at_cell)).timeout
 
 
 ## Starts the cell's travel to the shared merge point and returns its Tween,
 ## allowing the caller to start both cells in the same frame.
 func move_cell_to_merge_point(cell) -> Tween:
-	return cell.move_to(merge_point.global_position, cell_to_merge_point_duration)
+	return cell.move_to(
+		merge_point.global_position,
+		GameSpeed.get_scaled_duration(cell_to_merge_point_duration)
+	)
 
 
 ## Makes the surviving cell display the new power at MergePoint.
@@ -368,7 +375,9 @@ func reveal_merged_cell(cell, merged_value: int) -> void:
 
 ## Starts the merged cell's travel back to the lower-index slot.
 func return_cell_to_slot(cell, slot_position: Vector2) -> Tween:
-	return cell.move_to(slot_position, cell_to_slot_duration)
+	return cell.move_to(
+		slot_position, GameSpeed.get_scaled_duration(cell_to_slot_duration)
+	)
 
 
 func _animation_is_current(animation_token: int) -> bool:

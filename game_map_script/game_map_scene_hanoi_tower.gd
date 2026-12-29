@@ -147,9 +147,15 @@ func _animate_move(disk: int, to_p: int, to_stack_index: int) -> void:
 	disk_tween.set_ease(Tween.EASE_IN_OUT)
 	
 	# ⬇⬇ Tween 的 "position" 属性也是局部的 ⬇⬇
-	disk_tween.tween_property(disk_node, "position", lift_pos, 0.15)
-	disk_tween.tween_property(disk_node, "position", above_pos, 0.25)
-	disk_tween.tween_property(disk_node, "position", target_pos, 0.15)
+	disk_tween.tween_property(
+		disk_node, "position", lift_pos, GameSpeed.get_scaled_duration(0.15)
+	)
+	disk_tween.tween_property(
+		disk_node, "position", above_pos, GameSpeed.get_scaled_duration(0.25)
+	)
+	disk_tween.tween_property(
+		disk_node, "position", target_pos, GameSpeed.get_scaled_duration(0.15)
+	)
 	
 	var ticket := _anim_generation
 	while disk_tween != null and disk_tween.is_running():

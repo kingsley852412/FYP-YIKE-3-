@@ -16,7 +16,7 @@ extends CharacterBody2D
 
 ## The tilemap that defines grid coordinates and walkable cells.
 @onready var tiles: TileMapLayer = $"../RoadTileMapLayer"
-var movement_delay := 0.28		## Time required to move each cell.
+var movement_delay := 0.28		## Base time per cell at 1x; GameSpeed scales the duration.
 
 ## After the Robot has completed a certain percentage of its movement, it notifies Fog to display the new area.
 ## 0.20 represents when approximately 20% of the distance has been covered.
@@ -76,17 +76,18 @@ func tile_movement(direction: Vector2) -> bool:
 	# Establish Tween.
 	var tween := create_tween()
 	_movement_tween = tween
+	var move_duration: float = GameSpeed.get_scaled_duration(movement_delay)
 	
 	tween.tween_property(
 		self, 
 		"global_position", 
 		target_position, 
-		movement_delay
+		move_duration
 	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	
 	## Tween is now operating.
 	## The signal is sent only after the robot has completed a small portion of the journey.
-	var reveal_delay := movement_delay * fog_reveal_progress
+	var reveal_delay := move_duration * fog_reveal_progress
 	
 	await get_tree().create_timer(reveal_delay).timeout
 	
@@ -163,14 +164,14 @@ func bump(direction: Vector2) -> void:
 		self,
 		"global_position",
 		original_position + bump_offset,
-		0.06
+		GameSpeed.get_scaled_duration(0.06)
 	)
 
 	tween.tween_property(
 		self,
 		"global_position",
 		original_position,
-		0.10
+		GameSpeed.get_scaled_duration(0.10)
 	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 	await tween.finished

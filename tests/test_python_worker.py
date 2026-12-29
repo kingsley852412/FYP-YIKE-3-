@@ -213,6 +213,38 @@ print("ok")
         raw_list_error = run_program("print(power_cells)", init_data=init_data)[-1]
         self.assertEqual((raw_list_error["type"], raw_list_error["name"]), ("error", "NameError"))
 
+    def test_custom_queue_fifo_operations(self):
+        events = run_program("""
+assert len(q) == 0
+q.enqueue(1)
+q.enqueue((2, 3))
+q.enqueue("last")
+assert len(q) == 3
+assert q.front() == 1
+assert q.dequeue() == 1
+assert q.front() == (2, 3)
+assert q.dequeue() == (2, 3)
+assert q.dequeue() == "last"
+assert len(q) == 0
+print("ok")
+""", init_data={"grid": [[1, 2, 0]]})
+        self.assertEqual(events[-1]["type"], "done")
+        self.assertEqual([event["text"] for event in events if event["type"] == "output"], ["ok\n"])
+
+    def test_custom_queue_guards_and_constructor_is_hidden(self):
+        init_data = {"grid": [[1]]}
+        for source, message in (
+            ("q.dequeue()", "empty queue"),
+            ("q.front()", "empty queue"),
+        ):
+            with self.subTest(source=source):
+                error = run_program(source, init_data=init_data)[-1]
+                self.assertEqual((error["type"], error["name"]), ("error", "IndexError"))
+                self.assertIn(message, error["message"])
+        constructor_error = run_program("CustomQueue()", init_data=init_data)[-1]
+        self.assertEqual((constructor_error["type"], constructor_error["name"]),
+                         ("error", "NameError"))
+
     def test_worker_waits_for_action_acknowledgement(self):
         with session("robot.move_right()\nprint('after')") as (receive, send, connection):
             call = receive()

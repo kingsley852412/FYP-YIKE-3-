@@ -2,6 +2,7 @@
 
 import ast
 import builtins
+from collections import deque
 import heapq
 import json
 import socket
@@ -273,6 +274,34 @@ class CustomMinHeap:
         return len(self._heap)
 
 
+class CustomQueue:
+    """FIFO helper for level 19 Hazard Bloom.
+
+    The player only receives a ready-made instance named ``q``. Queue
+    operations are local to Python: they do not animate or modify the Godot
+    grid. Only robot.submit() sends the final answer back.
+    """
+
+    def __init__(self):
+        self._items = deque()
+
+    def enqueue(self, value):
+        self._items.append(value)
+
+    def dequeue(self):
+        if not self._items:
+            raise IndexError("Cannot dequeue from an empty queue")
+        return self._items.popleft()
+
+    def front(self):
+        if not self._items:
+            raise IndexError("Cannot read the front of an empty queue")
+        return self._items[0]
+
+    def __len__(self):
+        return len(self._items)
+
+
 class Tower:
     def __init__(self, channel):
         self._channel = channel
@@ -400,6 +429,15 @@ def execute(source, channel, max_steps=100000, max_output=16000, init_data = Non
                 # Python-side and do not request any animation from Godot.
                 assert isinstance(init_data['power_cells'], list)
                 namespace['power_heap'] = CustomMinHeap(init_data['power_cells'])
+
+            elif key == 'grid':
+                # Level 19 exposes the grid plus one pre-created EMPTY queue as
+                # `q`. The CustomQueue class itself is deliberately not added
+                # to the player's namespace. Queue operations stay local to
+                # Python and never animate or mutate the Godot-owned grid.
+                assert isinstance(init_data['grid'], list)
+                namespace['grid'] = init_data['grid']
+                namespace['q'] = CustomQueue()
 
             # non-special case, just initalize as normally as normal data types
             else:

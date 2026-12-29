@@ -30,7 +30,7 @@ var answer: Array = []
 # this is a REFERENCE variable, referring to array_values in GameMapScene
 # ?! NOTE !? robot_api should never edit array_values, its read-only for robot_api.gd
 var ARRAY_VALUES_REFERENCE: Array
-# 记录每一面墙是否已被打破 (for level 15, min-subarray), use CLASS METHOD to set/reset this
+	# 记录每一面墙是否已被打破 (for level 16, min-subarray), use CLASS METHOD to set/reset this
 var _wall_broken: Array[bool] = []
 
 
@@ -60,10 +60,14 @@ func set_target_bodies(input_target_bodies: Array[mcBody]):
 	# they should have same size, 1-to-1 correspondence
 	assert(_target_bodies.size() == _target_bodies_collected.size())
 
-# 供 GameMapScene 调用来初始化墙的状态 (for min-subarray Level, which is level 15)
+	# 供 GameMapScene 调用来初始化墙的状态 (for min-subarray Level, which is level 16)
 func setup_walls(num_walls: int) -> void:
 	_wall_broken.resize(num_walls)
 	_wall_broken.fill(false)
+
+
+func get_collected_target_count() -> int:
+	return _target_bodies_collected.count(true)
 
 func begin_run() -> void:
 	stop()
@@ -109,10 +113,10 @@ func dispatch(method: String, args: Array) -> Dictionary:
 				return {"error": "enter positive waiting Time!!!"}
 				
 			# the await here uses "body", but it can also use any Node in the game node tree
-			await body.get_tree().create_timer(args[0]).timeout	
+			await body.get_tree().create_timer(GameSpeed.get_scaled_duration(args[0])).timeout
 		else:
 			const DEFAULT_WAIT_TIME: int = 1
-			await body.get_tree().create_timer(DEFAULT_WAIT_TIME).timeout	
+			await body.get_tree().create_timer(GameSpeed.get_scaled_duration(DEFAULT_WAIT_TIME)).timeout
 		
 		return {"value": true}	
 
@@ -297,7 +301,8 @@ func _dispatch_robot(method: String, args: Array) -> Dictionary:
 
 	if method == "robot.submit":
 		# 1. 先检查当前关卡是否允许使用 robot.submit
-		if not SceneManager.selected_level in [11, 12, 13, 14]:
+		# Search/sort levels: Linear Search 11, Bubble Sort 12, Binary Search 13, Quick Sort 15.
+		if not SceneManager.selected_level in [11, 12, 13, 15]:
 			return _err_func_not_available(method)
 			
 		# 2. 检查玩家传入的参数数量是否与预期答案的长度一致
@@ -308,9 +313,9 @@ func _dispatch_robot(method: String, args: Array) -> Dictionary:
 		var answer_is_correct: bool = _check_answer(args)
 		return {"value": answer_is_correct}
 		
-	# this function is for level 15, player call this multiple times to break multiple walls
+	# this function is for level 16, player call this multiple times to break multiple walls
 	if method == "robot.breakthrough":
-		if not SceneManager.selected_level in [15, ]:
+		if not SceneManager.selected_level in [16, ]:
 			return _err_func_not_available(method)
 			
 		var expected_num_of_param = 2

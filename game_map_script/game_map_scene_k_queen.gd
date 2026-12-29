@@ -92,7 +92,9 @@ func board_place(x: int, y: int) -> Dictionary:
 	
 	var tween = create_tween()
 	tween.set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-	tween.tween_property(new_queen, "global_position", final_pos, 0.15) # 用 0.15 秒快速落下
+	tween.tween_property(
+		new_queen, "global_position", final_pos, GameSpeed.get_scaled_duration(0.15)
+	) # 用 0.15 秒快速落下
 	await tween.finished
 	
 	if ticket != _board_generation:
@@ -117,7 +119,9 @@ func board_revert() -> Dictionary:
 		var tween = create_tween()
 		tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 		var original_scale = queen_node.scale
-		tween.tween_property(queen_node, "scale", Vector2.ZERO, 0.1) # 0.1 秒缩小消失
+		tween.tween_property(
+			queen_node, "scale", Vector2.ZERO, GameSpeed.get_scaled_duration(0.1)
+		) # 0.1 秒缩小消失
 		await tween.finished
 		
 		if ticket != _board_generation:

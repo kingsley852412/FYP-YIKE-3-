@@ -63,8 +63,8 @@ func _run() -> void:
 		"level 11 mission renders array[i] literally")
 	drawer.mission_text.text = level.MISSION_TEXT[8]["body"]
 	await process_frame
-	check(drawer.mission_bar.get_global_rect().get_center().x == level.size.x / 2.0,
-		"mission bar is horizontally centered in the Level")
+	check(drawer.mission_bar.get_global_rect().end.x < level.speed_button.get_global_rect().position.x,
+		"mission bar leaves room for the Speed button beside Exit")
 	check(drawer.mission_bar.get_global_rect().position.y < 48.0,
 		"mission bar sits inside the title row")
 	var expected_panel_height := floorf(level.size.y * drawer.max_height_ratio)
@@ -112,7 +112,7 @@ func _run() -> void:
 	check(not level.hint_window.visible, "a normal program finish leaves the HintWindow hidden")
 
 	# ---- mission text exists for every implemented level --------------------
-	for level_number in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21]:
+	for level_number in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]:
 		check(level.MISSION_TEXT.has(level_number), "mission text exists for level %d" % level_number)
 		if level.MISSION_TEXT.has(level_number):
 			check(not str(level.MISSION_TEXT[level_number].get("title", "")).is_empty(),

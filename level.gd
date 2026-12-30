@@ -144,6 +144,7 @@ const LEVEL_PATHS := {
 	
 	20: "res://game_map_scenes/game_map_scene_maze_exploration.tscn",
 	21: "res://game_map_scenes/game_map_scene_turn_based_pacman.tscn",
+	22: "res://game_map_scenes/game_map_scene_knn.tscn",
 }
 
 const LEVEL_SCRIPT_PATHS: Dictionary = {
@@ -171,6 +172,7 @@ const LEVEL_SCRIPT_PATHS: Dictionary = {
 	
 	20: "res://game_map_script/game_map_scene_maze_exploration.gd",
 	21: "res://game_map_script/game_map_scene_turn_based_pacman.gd",
+	22: "res://game_map_script/game_map_scene_knn.gd",
 }
 
 ## default text in code entry box for each level
@@ -335,6 +337,15 @@ print("Power:", state["power"], "/", state["power_required"])
 # 2. Recalculate after every enemy move.
 # 3. Avoid the enemy until can_defeat_enemy is True.
 # 4. Move onto the enemy's cell to defeat it.
+""",
+
+	22: """# TODO: classify all 8 queries.
+k = 3
+
+for query_index in range(8):
+    query = queries[query_index]
+    # TODO: rank by l2_distance
+    pass
 """,
 }
 
@@ -546,7 +557,7 @@ for w in range(num_of_walls):
             current_sum = 0
             current_start = i + 1
 
-    print(f"Wall {w}: Weak point from index {best_start} to {best_end}, Sum: {min_sum}")
+	print(f"Wall {w}: Weak point from index {best_start} to {best_end}, Sum: {min_sum}")
     robot.breakthrough(best_start, best_end)
 """,
 
@@ -596,6 +607,23 @@ while len(q) > 0:
 if safe > 0:
     answer = -1
 robot.submit(answer)
+""",
+
+	22: """# Compute the k-nearest-neighbour vote for each unlabelled query.
+k = 3
+for query_index, query in enumerate(queries):
+    ranked = sorted(
+        samples,
+        key=lambda sample: (
+			l2_distance(sample, query), sample["label"], sample["x"], sample["y"],
+        ),
+    )
+    votes = [0, 0]
+    for sample in ranked[:k]:
+		votes[sample["label"]] += 1
+    prediction = 0 if votes[0] > votes[1] else 1
+	print("Query", query_index, "votes", votes, "->", prediction)
+    robot.classify(query_index, prediction)
 """,
 }
 
@@ -849,6 +877,27 @@ Every successful robot move gives the enemy one turn. The enemy follows the shor
 
 [b]Starter[/b]
 The starter includes a state outline. Find a route to the Power Chips, recalculate after every enemy move, and avoid the enemy until you are strong enough.""",
+	},
+
+	22: {
+		"title": "Nearest Echoes · K-Nearest Neighbours",
+		"body": """[b]Objective[/b]
+Classify all 8 unlabelled query points and see how your K-nearest-neighbour vote compares with the hidden ground truth.
+
+[b]Read the field[/b]
+The 15 × 15 field contains 32 labelled samples. [color=#40ebd4]Teal circles[/color] are class [code]0[/code]: real survivor echoes. [color=#f76ddb]Magenta diamonds[/color] are class [code]1[/code]: corrupted decoys. Shape and colour both identify the label. Query points appear as neutral outlines with a [code]?[/code] until you classify them.
+
+[b]The data[/b]
+Your Python namespace contains [code]samples[/code]: a list of 32 dictionaries with keys [code]"x"[/code], [code]"y"[/code] and [code]"label"[/code]. [code]queries[/code] is a list of 8 dictionaries with keys [code]"x"[/code] and [code]"y"[/code], indexed from 0. The field is shuffled and rotated/reflected on every reset, so do not hard-code coordinates. Compute distances from the visible positions instead.
+
+[b]Distance helper[/b]
+Use [code]l2_distance(point_a, point_b)[/code] to calculate the Euclidean (L2) distance between two point dictionaries with keys [code]"x"[/code] and [code]"y"[/code]. It returns a float: sqrt((x2 - x1)^2 + (y2 - y1)^2). For example, [code]l2_distance(query, sample)[/code] gives the distance from a query to a sample. You can also calculate distance yourself; ranking by L2 distance or squared L2 distance gives the same neighbour order.
+
+[b]Your instrument — K = 3[/b]
+For each query, take the 3 closest labelled samples and count their labels. The class with more votes is the KNN prediction. Then call [code]robot.classify(query_index, prediction_class)[/code] once per query. The prediction is [code]0[/code] or [code]1[/code]. A wrong or duplicate call fails immediately; a valid call locks in that prediction.
+
+[b]No peeking[/b]
+The classifier never sees the ground-truth labels for the queries. The readout shows only [code]CLASSIFIED[/code] and [code]CORRECT PREDICTIONS[/code]. Correct predictions stay hidden as [code]— / 8[/code] until all 8 predictions have been accepted, then the game reveals the truth one query at a time: markers show the true class and highlight any mismatch. [b]You complete the level with 8 / 8 accepted regardless of accuracy.[/b] The final CORRECT PREDICTIONS count is diagnostic feedback, not a pass mark.""",
 	},
 }
 

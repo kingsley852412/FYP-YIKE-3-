@@ -245,6 +245,32 @@ print("ok")
         self.assertEqual((constructor_error["type"], constructor_error["name"]),
                          ("error", "NameError"))
 
+    def test_l2_distance_helper_values_for_knn(self):
+        events = run_program("""
+query = {"x": 0.5, "y": -1.5}
+sample = {"x": 3.5, "y": 1.5}
+assert l2_distance({"x": 0, "y": 0}, {"x": 3, "y": 4}) == 5.0
+assert l2_distance({"x": -2, "y": 7}, {"x": 1, "y": 3}) == 5.0
+assert l2_distance(query, query) == 0.0
+assert abs(l2_distance(query, sample) - 4.242640687119285) < 1e-12
+assert l2_distance(query, sample) == l2_distance(sample, query)
+assert query == {"x": 0.5, "y": -1.5} and sample == {"x": 3.5, "y": 1.5}
+print("ok")
+""", init_data={"_enable_l2_distance": True})
+        self.assertEqual(events[-1]["type"], "done")
+        self.assertEqual([event["type"] for event in events], ["output", "done"])
+        self.assertEqual(events[0]["text"], "ok\n")
+
+    def test_l2_distance_helper_is_level_scoped(self):
+        expression = "l2_distance({'x': 0, 'y': 0}, {'x': 3, 'y': 4})"
+        for init_data in (None, {}, {"_enable_l2_distance": False}):
+            with self.subTest(init_data=init_data):
+                error = run_program(expression, init_data=init_data)[-1]
+                self.assertEqual((error["type"], error["name"]), ("error", "NameError"))
+        flag_error = run_program("print(_enable_l2_distance)",
+                                 init_data={"_enable_l2_distance": True})[-1]
+        self.assertEqual((flag_error["type"], flag_error["name"]), ("error", "NameError"))
+
     def test_worker_waits_for_action_acknowledgement(self):
         with session("robot.move_right()\nprint('after')") as (receive, send, connection):
             call = receive()
@@ -253,6 +279,16 @@ print("ok")
             send({"type": "result", "id": call["id"], "value": True})
             self.assertEqual(receive(), {"type": "output", "text": "after\n"})
             self.assertEqual(receive()["type"], "done")
+            send({"type": "close"})
+
+    def test_classify_proxy_forwards_query_index_and_prediction(self):
+        with session("answer = robot.classify(3, 1)\nassert answer is True") as (receive, send, _):
+            call = receive()
+            self.assertEqual(call["type"], "call")
+            self.assertEqual(call["method"], "robot.classify")
+            self.assertEqual(call["args"], [3, 1])
+            send({"type": "result", "id": call["id"], "value": True})
+            self.assertEqual(receive(), {"type": "done"})
             send({"type": "close"})
 
     def test_game_errors_become_python_exceptions(self):

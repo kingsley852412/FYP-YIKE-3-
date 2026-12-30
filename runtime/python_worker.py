@@ -5,6 +5,7 @@ import builtins
 from collections import deque
 import heapq
 import json
+import math
 import socket
 import sys
 import traceback
@@ -140,6 +141,14 @@ class Robot:
 
     def submit(self, *args):
         return self._channel.call("robot.submit", [*args])
+
+    def classify(self, index_of_query, prediction_class):
+        # Level 22 (KNN): the Godot side validates the two whole numbers.
+        # Keep this proxy generic so Python raises RuntimeError on bad args
+        # or a wrong/duplicate prediction instead of crashing the worker.
+        return self._channel.call(
+            "robot.classify", [index_of_query, prediction_class]
+        )
 
     def breakthrough(self, start_index, end_index):
         ## (start, end) is the range on the Array, they are INCLUSIVE!!!
@@ -333,6 +342,12 @@ class Board:
         # 如果报错，channel.call 会自动 raise RuntimeError
         return self._channel.call("board.submit", [])
 
+
+def l2_distance(point_a, point_b):
+    """Euclidean (L2) distance between two points with numeric x and y keys."""
+    return math.hypot(point_a["x"] - point_b["x"], point_a["y"] - point_b["y"])
+
+
 def check_source(source):
     if not source.strip():
         raise SyntaxError("Please enter some Python code")
@@ -438,6 +453,13 @@ def execute(source, channel, max_steps=100000, max_output=16000, init_data = Non
                 assert isinstance(init_data['grid'], list)
                 namespace['grid'] = init_data['grid']
                 namespace['q'] = CustomQueue()
+
+            elif key == '_enable_l2_distance':
+                # Level 22 only: pure math convenience so the exercise stays
+                # focused on KNN ranking and voting. This is trusted helper
+                # code, not player input, and does not send a robot request.
+                if init_data[key]:
+                    namespace['l2_distance'] = l2_distance
 
             # non-special case, just initalize as normally as normal data types
             else:

@@ -1,0 +1,58 @@
+[gd_scene load_steps=4 format=4]
+
+[ext_resource type="Script" path="res://game_map_script/game_map_scene_knn.gd" id="1_knn_script"]
+[ext_resource type="Texture2D" path="res://asset/tiles-animated.png" id="2_tiles"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_knn_road"]
+texture = ExtResource("2_tiles")
+texture_region_size = Vector2i(16, 21)
+0:0/0 = 0
+0:0/0/texture_origin = Vector2i(0, -2)
+
+[sub_resource type="TileSet" id="TileSet_knn_road"]
+sources/1 = SubResource("TileSetAtlasSource_knn_road")
+
+[node name="GameMapScene" type="Node2D"]
+script = ExtResource("1_knn_script")
+
+[node name="RoadTileMapLayer" type="TileMapLayer" parent="."]
+z_index = -2
+position = Vector2(312, 24)
+scale = Vector2(1.75, 1.75)
+tile_set = SubResource("TileSet_knn_road")
+
+[node name="LinksLayer" type="Node2D" parent="."]
+z_index = 15
+
+[node name="MarkersLayer" type="Node2D" parent="."]
+z_index = 10
+
+[node name="Hud" type="PanelContainer" parent="."]
+z_index = 20
+offset_left = 18.0
+offset_top = 10.0
+offset_right = 338.0
+offset_bottom = 104.0
+
+[node name="Margin" type="MarginContainer" parent="Hud"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 12
+
+[node name="Layout" type="VBoxContainer" parent="Hud/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="ClassifiedLabel" type="Label" parent="Hud/Margin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "CLASSIFIED: 0 / 8"
+
+[node name="CorrectPredictionsLabel" type="Label" parent="Hud/Margin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "CORRECT PREDICTIONS: — / 8"

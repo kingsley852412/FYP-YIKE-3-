@@ -5,7 +5,8 @@ Programming Game about basic programming/AI/Data analysis
 
 Players submit basic Python code and call the provided `robot` object. Each
 submission runs in a fresh CPython worker process; players do not need any
-third-party package. Imports are rejected.
+third-party package. Imports are rejected. Calling the built-in `sorted()`
+raises a `RuntimeError` with a hint about manual sorting.
 
 ## Player code editor
 
@@ -20,7 +21,17 @@ To verify editing behavior and the Python integration:
 
 ```text
 godot --headless --path . --script tests/test_player_code_edit.gd
+godot --headless --path . --script tests/test_sorting_levels.gd
+python -m unittest discover -s tests -p test_python_worker.py
 ```
+
+## Sorting levels
+
+Levels 13 and 14 require handwritten sorting. Read elements with `array[i]`
+or a loop and use `array.swap(i, j)` to move them. Iteration and copying
+count as reads. These levels also disable `.sort()` on temporary lists.
+Submit the original array with `robot.submit(array)`. Godot checks that the
+board and submitted values both match the answer after reads and swaps.
 
 ## Python runtime
 

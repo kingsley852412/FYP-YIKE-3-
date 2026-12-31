@@ -71,6 +71,10 @@ func begin_run() -> void:
 	_sneak_attempted_this_run = false
 
 
+func requires_manual_sort() -> bool:
+	return SceneManager.selected_level in [13, 14]
+
+
 ## Stores a copy of the level-10 schedule plus its unique expected answer.
 func setup_sneak_schedule(schedule: Array[bool], expected_start: int, expected_length: int) -> void:
 	_sneak_awake.clear()
@@ -111,8 +115,9 @@ func dispatch(method: String, args: Array) -> Dictionary:
 			# the await here uses "body", but it can also use any Node in the game node tree
 			await body.get_tree().create_timer(args[0]).timeout	
 		else:
-			const DEFAULT_WAIT_TIME: int = 1
-			await body.get_tree().create_timer(DEFAULT_WAIT_TIME).timeout	
+			# Bubble sort can read 110 elements in a single 60-second run.
+			var wait_seconds := 0.1 if requires_manual_sort() else 1.0
+			await body.get_tree().create_timer(wait_seconds).timeout
 		
 		return {"value": true}	
 
@@ -306,6 +311,11 @@ func _dispatch_robot(method: String, args: Array) -> Dictionary:
 			
 		# 3. 参数校验通过，执行判定逻辑
 		var answer_is_correct: bool = _check_answer(args)
+		if requires_manual_sort():
+			# A sorted copy alone cannot complete a board that hasn't been sorted.
+			if array_access_used == 0 or array_swap_used == 0:
+				return {"error": "Read array[i] and sort the board with array.swap(i, j) before submitting."}
+			answer_is_correct = answer_is_correct and _deep_equal(answer[0], ARRAY_VALUES_REFERENCE)
 		return {"value": answer_is_correct}
 		
 	# this function is for level 15, player call this multiple times to break multiple walls
@@ -438,6 +448,8 @@ func _dispatch_array(method: String, args: Array) -> Dictionary:
 		return {"value": true}
 	
 	if method == "array.__setitem__":
+		if requires_manual_sort():
+			return {"error": "Use array.swap(i, j) to change the array."}
 		var expected_num_of_param = 2
 		if args.size() != expected_num_of_param:
 			return _err_arg_count(args.size(), expected_num_of_param)
@@ -470,6 +482,12 @@ func _dispatch_array(method: String, args: Array) -> Dictionary:
 		if args.size() != expected_num_of_param:
 			return _err_arg_count(args.size(), expected_num_of_param)
 
+		for index in args:
+			if not (index is int or index is float) or index != floor(index):
+				return {"error": "Swap indices must be integers."}
+			if index < -ARRAY_VALUES_REFERENCE.size() or index >= ARRAY_VALUES_REFERENCE.size():
+				return {"error": "Swap index out of range."}
+
 		if array_swap_used >= max_array_swap:
 			return {"error": "Max array SWAP Exceeded, make ur code more Efficient!"}
 		
@@ -477,6 +495,7 @@ func _dispatch_array(method: String, args: Array) -> Dictionary:
 		var idx2 = int(args[1])
 		
 		# 发出信号，让关卡去更新数据并播放动画
+		array_swap_used += 1
 		array_swap_item.emit(idx1, idx2)
 		return {"value": true}
 		

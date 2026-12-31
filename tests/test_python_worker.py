@@ -10,6 +10,8 @@ import sys
 import unittest
 
 WORKER = Path(__file__).resolve().parents[1] / "runtime" / "python_worker.py"
+ARRAY_DATA = {"array": [3, 1, 2], "_goto_coordinates": [[0, 0], [1, 0], [2, 0]]}
+SORT_DATA = {**ARRAY_DATA, "_manual_sort": True}
 
 
 @contextmanager
@@ -67,6 +69,10 @@ def run_program(source, **limits):
                     value = position
                 elif method == "robot.can_move":
                     value = position[0] < 3
+                elif method in ("array.__getitem__", "_wait", "array.swap"):
+                    value = None
+                elif method == "robot.submit":
+                    value = event["args"] == [[1, 2, 3]]
                 else:
                     raise AssertionError(method)
                 send({"type": "result", "id": event["id"], "value": value})
@@ -131,6 +137,84 @@ except ZeroDivisionError:
                        "__import__('math')", "robot._channel"):
             with self.subTest(source=source):
                 self.assertEqual(run_program(source)[-1]["type"], "error")
+
+    def test_sorted_reports_player_line_and_manual_alternative(self):
+        for call in ("sorted(array)", "alias(array, reverse=True)", "sorted([2, 1])"):
+            with self.subTest(call=call):
+                events = run_program("alias = sorted\n" + call, init_data=SORT_DATA)
+                self.assertEqual(len(events), 1)
+                error = events[0]
+                self.assertEqual((error["type"], error["name"], error["line"]),
+                                 ("error", "RuntimeError", 2))
+                self.assertIn("sorted() is disabled", error["message"])
+                self.assertIn("array.swap(i, j)", error["message"])
+
+    def test_sorted_is_catchable_and_manual_swaps_still_work(self):
+        events = run_program("""
+try:
+    sorted(array)
+except RuntimeError:
+    for end in range(len(array) - 1, 0, -1):
+        for i in range(end):
+            if array[i] > array[i + 1]:
+                array.swap(i, i + 1)
+assert robot.submit(array)
+""", init_data=SORT_DATA)
+        self.assertEqual(events[-1]["type"], "done")
+        swaps = [e["args"] for e in events if e.get("method") == "array.swap"]
+        self.assertEqual(swaps, [[0, 1], [1, 2]])
+        reads = [e["args"] for e in events if e.get("method") == "array.__getitem__"]
+        self.assertEqual(reads, [[0], [1], [1], [2], [0], [1]])
+
+    def test_manual_sort_blocks_builtin_methods_and_copies(self):
+        for code in ("array.sort()", "list.sort(array)", "list(array).sort()",
+                     "f = [].sort\nf()", "f = list.sort\nf([2, 1])",
+                     "match [2, 1]:\n    case list(sort=f): f()"):
+            with self.subTest(code=code):
+                events = run_program(code, init_data=SORT_DATA)
+                self.assertEqual(len(events), 1)
+                self.assertEqual(events[0]["name"], "SyntaxError")
+                self.assertIn(".sort() is disabled", events[0]["message"])
+        for code in ("robot.submit([1, 2, 3])", "robot.submit(list(array))",
+                     "array = [1, 2, 3]\nrobot.submit(array)"):
+            with self.subTest(code=code):
+                events = run_program(code, init_data=SORT_DATA)
+                self.assertIn("original array", events[-1]["message"])
+                self.assertFalse(any(e.get("method") == "robot.submit" for e in events))
+
+    def test_manual_sort_array_rejects_untracked_changes(self):
+        for code in ("array[0] = 42", "array.append(1)", "array.reverse()", "list.reverse(array)",
+                     "array[:]", "array.swap(0, 3)", "array.swap(-4, 0)", "array.swap(0, True)",
+                     "match array:\n    case object(_items=items): items.reverse()"):
+            with self.subTest(code=code):
+                events = run_program(code, init_data=SORT_DATA)
+                self.assertEqual(len(events), 1)
+                self.assertEqual(events[0]["type"], "error")
+
+    def test_manual_sort_counts_iteration_and_accepts_aliases(self):
+        events = run_program("""
+def arrange(a):
+    assert [x for x in a] == [3, 1, 2]
+    a.swap(0, 1)
+    a.swap(1, -1)
+    return a
+assert robot.submit(arrange(array))
+""", init_data=SORT_DATA)
+        self.assertEqual(events[-1]["type"], "done")
+        reads = [e["args"] for e in events if e.get("method") == "array.__getitem__"]
+        self.assertEqual(reads, [[0], [1], [2]])
+
+    def test_printing_a_sorting_array_counts_reads(self):
+        events = run_program("print(array)", init_data=SORT_DATA)
+        self.assertEqual(events[-1]["type"], "done")
+        self.assertEqual(events[-2]["text"], "[3, 1, 2]\n")
+        reads = [e["args"] for e in events if e.get("method") == "array.__getitem__"]
+        self.assertEqual(reads, [[0], [1], [2]])
+
+    def test_list_sort_remains_available_outside_sorting_levels(self):
+        events = run_program("values = [2, 1]\nvalues.sort()\nassert values == [1, 2]")
+        self.assertEqual(events[-1]["type"], "done")
+        self.assertEqual(run_program("sorted([2, 1])")[-1]["name"], "RuntimeError")
 
     def test_invalid_api_arguments_and_names(self):
         for expression in ("robot.move_right(-1)", "robot.move_right(True)",

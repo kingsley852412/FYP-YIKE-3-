@@ -688,7 +688,8 @@ Sort [code]array[/code] into ascending order with bubble sort, then call [code]r
 [b]How it works[/b]
 Compare neighbouring elements. If they are out of order, call [code]array.swap(j, j + 1)[/code]. Repeat passes until a full pass makes no swaps.
 
-Only [code]array.swap(i, j)[/code] changes the game's array — a normal Python swap does not count.""",
+[b]Rules[/b]
+Write the sort yourself. [code]sorted()[/code] and [code].sort()[/code] are disabled. Use [code]array.swap(i, j)[/code] to change the board and submit the original [code]array[/code].""",
 	},
 	14: {
 		"title": "Quick Sort",
@@ -699,7 +700,7 @@ Sort [code]array[/code] into ascending order with quick sort, then call [code]ro
 Choose a pivot. Partition smaller values to its left and larger values to its right, then recursively sort both sides. Use [code]array.swap(i, j)[/code] to swap elements.
 
 [b]Limits[/b]
-This level sets strict limits on the number of array reads and swaps, so use quick sort rather than a simple O(n²) sort.""",
+Write the sort yourself. [code]sorted()[/code] and [code].sort()[/code] are disabled. Reads and swaps are limited. The board must be in ascending order when you submit the original [code]array[/code].""",
 	},
 	15: {
 		"title": "Break the Walls",

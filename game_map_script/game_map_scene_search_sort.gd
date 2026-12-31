@@ -46,6 +46,9 @@ func _ready() -> void:
 	
 	robot_api.body = mc_body
 	robot_api.target_body = target_body
+	if robot_api.requires_manual_sort():
+		# Leave time for the reads and swaps in a full sorting run.
+		mc_body.movement_delay = 0.1
 	# Moving to an array element is animation only here; algorithm limits are
 	# enforced by max_array_access / max_array_swap instead.
 	robot_api.max_movement_steps = 1_000_000_000
@@ -108,6 +111,10 @@ func level_reset() -> void:
 	robot_api.set_target_bodies(target_bodies)	# this is called to reset "Collected" Boolean record in robot_api 
 
 	_generate_question_answer()
+	robot_api.ARRAY_VALUES_REFERENCE = array_values
+	if robot_api.requires_manual_sort() and array_values == robot_api.answer[0]:
+		# Every sorting board must require at least one real swap.
+		array_values.reverse()
 	_generate_target_coordinate()		
 	_generate_goto_coordinate()		# set goto_coordinate, now Robot knows which grid to go, when it Get/Set array element	
 
@@ -160,7 +167,8 @@ func execute_code(code_text: String) -> void:
 	compiler.run_code(
 		code_text, 
 		{
-			"array" : array_values,		# this part initializes what variables are AVAILABLE to player
+			"array": array_values,
+			"_manual_sort": robot_api.requires_manual_sort(),
 			"_goto_coordinates" : _vector2_array_to_nested_array(goto_coordinates)	# NOT FOR PLAYER, this is for calculating which grid should the robot goto, when set/get array items
 		},
 	)

@@ -46,8 +46,9 @@ class Channel:
 
 
 class Robot:
-    def __init__(self, channel):
+    def __init__(self, channel, *, sort_array=None):
         self._channel = channel
+        self._sort_array = sort_array
 
     def _move(self, direction, steps):
         if type(steps) is not int:
@@ -134,6 +135,11 @@ class Robot:
         return self._channel.call("robot.insert_coin", [value])
 
     def submit(self, *args):
+        if self._sort_array is not None:
+            if len(args) != 1 or args[0] is not self._sort_array:
+                raise RuntimeError("Submit the original array with robot.submit(array) after using array.swap(i, j).")
+            # Keep the existing JSON format without charging extra reads on submit.
+            return self._channel.call("robot.submit", [self._sort_array._items])
         return self._channel.call("robot.submit", [*args])
 
     def breakthrough(self, start_index, end_index):
@@ -235,6 +241,40 @@ class CustomList(list):
         super().__setitem__(index, value)
 
 
+class SortingArray:
+    """Expose only counted reads and swaps, without inheriting list operations."""
+
+    __slots__ = ("_items",)
+
+    def __init__(self, items):
+        self._items = items
+
+    def __len__(self):
+        return len(self._items)
+
+    def __repr__(self):
+        # Printing reveals the values, so it follows the same counted read path.
+        return repr(list(self))
+
+    def _index(self, index):
+        if type(index) is not int:
+            raise TypeError("Use a single integer index, such as array[i].")
+        if not -len(self) <= index < len(self):
+            raise IndexError("array index out of range")
+        return index if index >= 0 else len(self) + index
+
+    def __getitem__(self, index):
+        return self._items[self._index(index)]
+
+    def __setitem__(self, index, value):
+        raise TypeError("Use array.swap(i, j) to change the array.")
+
+    def swap(self, i, j):
+        i, j = self._index(i), self._index(j)
+        if i != j:
+            self._items.swap(i, j)
+
+
 class Tower:
     def __init__(self, channel):
         self._channel = channel
@@ -266,7 +306,7 @@ class Board:
         # 如果报错，channel.call 会自动 raise RuntimeError
         return self._channel.call("board.submit", [])
 
-def check_source(source):
+def check_source(source, *, manual_sort=False):
     if not source.strip():
         raise SyntaxError("Please enter some Python code")
     tree = ast.parse(source, filename=PLAYER_FILE)
@@ -274,8 +314,13 @@ def check_source(source):
         message = None
         if isinstance(node, (ast.Import, ast.ImportFrom)):
             message = "Imports are not available. Use Python basics and robot instead."
-        elif isinstance(node, ast.Attribute) and node.attr.startswith("_"):
-            message = "Private attributes are not available."
+        elif isinstance(node, (ast.Attribute, ast.MatchClass)):
+            # Class patterns also read attributes, even without a dotted expression.
+            attrs = node.kwd_attrs if isinstance(node, ast.MatchClass) else (node.attr,)
+            if manual_sort and "sort" in attrs:
+                message = ".sort() is disabled. Use loops and array.swap(i, j) to sort the array."
+            elif any(attr.startswith("_") for attr in attrs):
+                message = "Private attributes are not available."
         elif isinstance(node, ast.Name) and node.id.startswith("__"):
             message = "Internal names are not available."
         if message:
@@ -303,6 +348,9 @@ def execute(source, channel, max_steps=100000, max_output=16000, init_data = Non
         if text:
             channel.send({"type": "output", "text": text})
 
+    def blocked_sorted(*args, **kwargs):
+        raise RuntimeError("sorted() is disabled. Use loops and array.swap(i, j) to sort the array.")
+
     def trace(frame, event, arg):
         nonlocal steps
         if frame.f_code.co_filename == PLAYER_FILE:
@@ -317,7 +365,7 @@ def execute(source, channel, max_steps=100000, max_output=16000, init_data = Non
     names = """
         abs all any bin bool chr dict divmod enumerate filter float format frozenset
         hex int isinstance issubclass iter len list map max min next oct ord pow
-        range repr reversed round set slice sorted str sum tuple type callable zip
+        range repr reversed round set slice str sum tuple type callable zip
         object property staticmethod classmethod super __build_class__
         Exception ArithmeticError AssertionError AttributeError IndexError KeyError
         LookupError NameError NotImplementedError OverflowError RuntimeError
@@ -325,45 +373,33 @@ def execute(source, channel, max_steps=100000, max_output=16000, init_data = Non
     """.split()
     allowed = {name: getattr(builtins, name) for name in names}
     allowed["print"] = player_print
+    allowed["sorted"] = blocked_sorted
+    init_data = init_data or {}
+    manual_sort = init_data.get("_manual_sort", False)
+    game_array = None
+    if "array" in init_data:
+        game_array = CustomList(init_data["array"], channel=channel,
+                                positions=init_data["_goto_coordinates"])
+        if manual_sort:
+            game_array = SortingArray(game_array)
     namespace = {
-        "__builtins__": allowed, 
-        "__name__": "__player__", 
-        "robot": Robot(channel),
+        "__builtins__": allowed,
+        "__name__": "__player__",
+        "robot": Robot(channel, sort_array=game_array if manual_sort else None),
     }
-
-    # ======================================================
-    """
-    NEW Section for adding values from Godot to be accessed by player
-    adding those value to namespace
-    e.g. sending a randomized array generated in Godot to be access by player
-    """
-
-    if init_data:
-        for key in init_data:
-            # some Special Case for initializing values
-            if key == 'array':      # array to be used by player, initializes CustomList
-                assert isinstance(init_data['array'], list)
-
-                # also get the goto_coordinates for the GOTO() call in other member functions
-                goto_coordinates = init_data.get('_goto_coordinates', None)
-                assert goto_coordinates != None, "We forget to put \"_goto_coordinates\" in the init_data Dict!"
-                
-                namespace['array'] = CustomList(init_data['array'], channel = channel, positions = goto_coordinates)
-
-            elif key == 'tower':      # Create Hanoi Tower for hanoi Level, doesnt have actual init data
-                namespace['tower'] = Tower(channel)     # this if-else is only added to avoid tower appearing in other Levels.
-
-            elif key == 'board':      # Create Board for K-Queens Level, doesnt have actual init data
-                namespace['board'] = Board(channel)     # this if-else is only added to avoid Board appearing in other Levels.
-
-            # non-special case, just initalize as normally as normal data types
-            else:
-                namespace[key] = init_data[key]
-
-    # ======================================================
+    for key, value in init_data.items():
+        if key in ("_goto_coordinates", "_manual_sort"):
+            continue
+        if key == "array":
+            value = game_array
+        elif key == "tower":
+            value = Tower(channel)
+        elif key == "board":
+            value = Board(channel)
+        namespace[key] = value
 
     try:
-        program = check_source(source)
+        program = check_source(source, manual_sort=manual_sort)
         sys.settrace(trace)
         exec(program, namespace, namespace)
     finally:

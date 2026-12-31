@@ -203,10 +203,10 @@ robot.rescue()
 robot.move_left(2)
 
 if not robot.target_reached():
-	print("im NOT standing on target")
+    print("im NOT standing on target")
     robot.rescue()
 else:
-	print("im standing on target")
+    print("im standing on target")
     robot.move_up()
 """,
 
@@ -557,7 +557,7 @@ for w in range(num_of_walls):
             current_sum = 0
             current_start = i + 1
 
-	print(f"Wall {w}: Weak point from index {best_start} to {best_end}, Sum: {min_sum}")
+    print(f"Wall {w}: Weak point from index {best_start} to {best_end}, Sum: {min_sum}")
     robot.breakthrough(best_start, best_end)
 """,
 
@@ -615,14 +615,14 @@ for query_index, query in enumerate(queries):
     ranked = sorted(
         samples,
         key=lambda sample: (
-			l2_distance(sample, query), sample["label"], sample["x"], sample["y"],
+            l2_distance(sample, query), sample["label"], sample["x"], sample["y"],
         ),
     )
     votes = [0, 0]
     for sample in ranked[:k]:
-		votes[sample["label"]] += 1
+        votes[sample["label"]] += 1
     prediction = 0 if votes[0] > votes[1] else 1
-	print("Query", query_index, "votes", votes, "->", prediction)
+    print("Query", query_index, "votes", votes, "->", prediction)
     robot.classify(query_index, prediction)
 """,
 }

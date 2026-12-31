@@ -30,8 +30,7 @@ func _ready() -> void:
 	compiler.execution_failed.connect(_on_execution_failed)
 	compiler.execution_finished.connect(_on_execution_finished)
 	compiler.execution_cancelled.connect(_on_execution_cancelled)
-	
-	robot_api.hanoi_scene = self	
+	compiler.running_changed.connect(_on_running_changed)
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
@@ -67,7 +66,20 @@ func execute_code(code_text: String) -> void:
 	})
 
 func _on_call_requested(method: String, args: Array, request_id: int, ticket: int) -> void:
-	var result: Dictionary = await robot_api.dispatch(method, args)
+	var result: Dictionary
+	if method == "tower.move":
+		if args.size() != 2:
+			result = {"error": "expected 2 arguments, received %d" % args.size()}
+		elif not (args[0] is int or args[0] is float) or not (args[1] is int or args[1] is float):
+			result = {"error": "Peg indices must be numbers"}
+		elif (args[0] is float and args[0] != floor(args[0])) or (args[1] is float and args[1] != floor(args[1])):
+			result = {"error": "Peg indices must be integers"}
+		else:
+			result = await move_disk(int(args[0]), int(args[1]))
+	elif method.begins_with("tower."):
+		result = {"error": "Unknown tower API: " + method}
+	else:
+		result = await robot_api.dispatch(method, args)
 	
 	if result.has("completed"):
 		if result["completed"]:
@@ -75,6 +87,11 @@ func _on_call_requested(method: String, args: Array, request_id: int, ticket: in
 			stop_code()		# when disks all goes to Right pillar, End Level
 			
 	compiler.reply(request_id, ticket, result.get("value"), result.get("error", ""))
+
+func _on_running_changed(running: bool) -> void:
+	super._on_running_changed(running)
+	if not running:
+		cancel_pending_animation()
 
 #===========================================
 

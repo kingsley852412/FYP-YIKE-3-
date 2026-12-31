@@ -154,29 +154,34 @@ func execute_code(code_text: String) -> void:
 
 
 func _on_call_requested(method: String, args: Array, request_id: int, ticket: int) -> void:
-	var result: Dictionary = await robot_api.dispatch(method, args)
-
-	if method == "robot.sneak" and not result.has("error"):
-		var outcome: String = str(result.get("sneak_outcome", ""))
-		var attempted_start: int = int(result.get("sneak_start", 0))
-		var attempted_length: int = int(result.get("sneak_length", 0))
-		var required_length: int = int(result.get("required_length", best_length))
-		var animation_ticket: int = robot_api._generation
-		var completed: bool = await _play_sneak_animation(
-			attempted_start,
-			attempted_length,
-			required_length,
-			outcome,
-			animation_ticket,
-		)
-		if not completed:
-			# Stop/Reset cancelled the level while the animation was running.
-			return
-		if outcome == "success":
-			level_completed.emit()
-		else:
-			level_failed.emit(str(result.get("message", "The mushroom woke up!")))
-		stop_code()
+	var result: Dictionary
+	
+	if method != 'robot.sneak':
+		result = {'error': 'use robot.sneak() instead!'}
+		
+	elif method == "robot.sneak":
+		result = await robot_api.dispatch(method, args)
+		if not result.has('error'):
+			var outcome: String = str(result.get("sneak_outcome", ""))
+			var attempted_start: int = int(result.get("sneak_start", 0))
+			var attempted_length: int = int(result.get("sneak_length", 0))
+			var required_length: int = int(result.get("required_length", best_length))
+			var animation_ticket: int = robot_api._generation
+			var completed: bool = await _play_sneak_animation(
+				attempted_start,
+				attempted_length,
+				required_length,
+				outcome,
+				animation_ticket,
+			)
+			if not completed:
+				# Stop/Reset cancelled the level while the animation was running.
+				return
+			if outcome == "success":
+				level_completed.emit()
+			else:
+				level_failed.emit(str(result.get("message", "The mushroom woke up!")))
+			stop_code()
 
 	compiler.reply(request_id, ticket, result.get("value"), result.get("error", ""))
 

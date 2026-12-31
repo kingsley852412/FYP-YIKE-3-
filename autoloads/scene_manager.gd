@@ -8,6 +8,8 @@ var selected_level: int = 1
 ## When true, levels load the full answer code and show a [debug] marker.
 var debug_mode: bool = false
 
+const Catalog = preload("res://level_catalog.gd")
+
 # ==========================================
 # Variables for Scene Transition Animation
 # ==========================================
@@ -98,11 +100,16 @@ func _goto(path: String) -> void:
 
 	# Switching the Scene for Real
 	var err: int = get_tree().change_scene_to_file(path)
-	assert(err == OK, "SceneManager.goto: failed to change scene to '%s' (error %d)" % [path, err])
+	if err != OK:
+		push_error("Could not change scene to %s (%d)" % [path, err])
+		transition_layer.hide()
+		is_transitioning = false
+		return
+	await get_tree().scene_changed
 	
-	# Wait for the scene switch and a few extra idle frames so the new scene
-	# finishes its initial loading before the opening tween starts. Otherwise
-	# a long loading frame makes the tween jump ahead to catch up.
+	# Wait for a few extra idle frames so the new scene finishes its initial
+	# loading before the opening tween starts. Otherwise a long loading frame
+	# makes the tween jump ahead to catch up.
 	for frame in range(4):
 		await get_tree().process_frame
 	
@@ -123,6 +130,8 @@ func _goto(path: String) -> void:
 	scene_changed.emit()
 
 func goto_level(level_number: int) -> void:
+	if is_transitioning or not Catalog.LEVELS.has(level_number):
+		return
 	selected_level = level_number
 	_goto("res://level.tscn")
 

@@ -16,8 +16,16 @@ var _hanoi_pegs: Array = [[], [], []]      # 每根柱子，从底到顶，disk 
 var disk_nodes: Array[Node2D] = []
 var disk_tween: Tween = null
 var _anim_generation: int = 0
+const DISK_LIFT := 100.0
 
 @onready var _pegs_nodes: Array = [%pillar_0, %pillar_1, %pillar_2]
+
+func play_area() -> Rect2:
+	var left: float = peg_x_positions.min() - max_disk_width / 2.0
+	var right: float = peg_x_positions.max() + max_disk_width / 2.0
+	var height := disk_height * num_disks + DISK_LIFT
+	return Rect2(left, disk_base_y + disk_height / 2.0 - height, right - left, height)
+
 
 func _ready() -> void:
 	super._ready()
@@ -81,6 +89,8 @@ func _on_call_requested(method: String, args: Array, request_id: int, ticket: in
 	else:
 		result = await robot_api.dispatch(method, args)
 	
+	if ticket != compiler.generation or not compiler.is_running:
+		return
 	if result.has("completed"):
 		if result["completed"]:
 			level_completed.emit()
@@ -133,18 +143,14 @@ func move_disk(from_p: int, to_p: int) -> Dictionary:
 	# ---- 内层代号（和 mcBody.tile_movement 里的 var ticket := _movement_generation 一致） ----
 	var ticket := _anim_generation
 	
-	# ---- 修改数据 ----
-	_hanoi_pegs[from_p].pop_back()
-	_hanoi_pegs[to_p].append(disk)
-	var to_stack_index: int = _hanoi_pegs[to_p].size() - 1
-	
-	# ---- 播动画，await 内层循环 ----
-	await _animate_move(disk, to_p, to_stack_index)
-	
-	# ---- 动画期间被 Reset / Stop 打断 ----
+	# Commit the move only when its animation completes. Stop must leave
+	# both the stacks and disk positions at the last completed move.
+	await _animate_move(disk, to_p, _hanoi_pegs[to_p].size())
 	if ticket != _anim_generation:
 		return {"error": "Execution cancelled"}
-	
+	_hanoi_pegs[from_p].pop_back()
+	_hanoi_pegs[to_p].append(disk)
+
 	# ---- 通关判定 ----
 	var completed: bool = _hanoi_pegs[2].size() == num_disks
 	return {"value": true, "completed": completed}
@@ -153,7 +159,7 @@ func _animate_move(disk: int, to_p: int, to_stack_index: int) -> void:
 	var disk_node: Node2D = disk_nodes[disk]
 	var target_pos := _grid_position(to_p, to_stack_index)
 	
-	var lift_y := disk_node.position.y - 100.0 
+	var lift_y := disk_node.position.y - DISK_LIFT
 	var lift_pos := Vector2(disk_node.position.x, lift_y)
 	var above_pos := Vector2(target_pos.x, lift_y)
 	
@@ -174,20 +180,24 @@ func _animate_move(disk: int, to_p: int, to_stack_index: int) -> void:
 		disk_node, "position", target_pos, GameSpeed.get_scaled_duration(0.15)
 	)
 	
-	var ticket := _anim_generation
-	while disk_tween != null and disk_tween.is_running():
-		if ticket != _anim_generation:
-			disk_tween.kill()
-			disk_tween = null
-			return
+	# A cancelled coroutine must not stop a newer move on the next frame.
+	var move := disk_tween
+	while is_instance_valid(move) and move.is_running():
 		await get_tree().process_frame
-	disk_tween = null
+	if disk_tween == move:
+		disk_tween = null
+
 
 func cancel_pending_animation() -> void:
 	_anim_generation += 1
-	if disk_tween != null and disk_tween.is_valid():
-		disk_tween.kill()
+	if disk_tween == null:
+		return
+	disk_tween.kill()
 	disk_tween = null
+	for peg in _hanoi_pegs.size():
+		for slot in _hanoi_pegs[peg].size():
+			disk_nodes[_hanoi_pegs[peg][slot]].position = _grid_position(peg, slot)
+
 
 func _grid_position(peg: int, stack_index: int) -> Vector2:
 	var x: float = peg_x_positions[peg]

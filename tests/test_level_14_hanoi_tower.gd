@@ -58,13 +58,16 @@ func _run() -> void:
 		await process_frame
 	check(game.disk_tween != null and game.disk_tween.is_running(), "the first move starts animating")
 	var generation_before: int = game._anim_generation
-	var position_at_stop: Vector2 = game.disk_nodes[0].position
+	var position_mid_move: Vector2 = game.disk_nodes[0].position
+	var last_stable_position: Vector2 = game._grid_position(0, game.num_disks - 1)
 	game.stop_code()
 	check(not game.compiler.is_running, "Stop ends the running program")
 	check(game._anim_generation == generation_before + 1, "Stop invalidates the animation ticket")
 	check(game.disk_tween == null, "Stop clears the active disk tween")
 	await create_timer(0.12).timeout
-	check(game.disk_nodes[0].position == position_at_stop, "the cancelled tween stops moving the disk")
+	check(game.disk_nodes[0].position == last_stable_position,
+		"the cancelled move returns the disk to its last stable position instead of leaving it floating")
+	check(position_mid_move != last_stable_position, "the disk had moved before Stop interrupted it")
 	check(not completed and failed_errors.is_empty(), "Stop does not complete or fail the level")
 
 	# Run the real debug program through Python, the compiler, and Hanoi.

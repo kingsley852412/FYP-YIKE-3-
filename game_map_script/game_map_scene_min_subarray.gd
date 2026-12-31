@@ -60,11 +60,6 @@ func _generate_question_answer() -> void:
 	# 3. 设置答案
 	# 我们把每一面墙对应的“最小和”存进 answer 数组
 	robot_api.answer = expected_answers
-	# let robot_api READ the array value, but robot API should never change array values
-	robot_api.ARRAY_VALUES_REFERENCE = array_values
-	# setup walls in robot API
-	robot_api.setup_walls(NUMEBR_OF_COLUMNS)
-	
 	# 4. 设置限制
 	# 如果想让玩家用 O(N) 解法，可以考虑把 max_array_access 限制为 num_of_targets * 2
 	robot_api.max_array_access = 10000		

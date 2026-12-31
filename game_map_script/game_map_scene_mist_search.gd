@@ -70,9 +70,11 @@ func level_reset() -> void:
 	var mc_animated_sprite: AnimatedSprite2D = $MCBody/AnimatedSprite2D
 	mc_animated_sprite.play("default")
 	
-	var random_x: int = randi_range(4, 6)
-	var random_y: int = randi_range(2, 4)
-	target_body.snap_to_cell(Vector2i(random_x, random_y))
+	if not replaying_puzzle:
+		var random_x: int = randi_range(4, 6)
+		var random_y: int = randi_range(2, 4)
+		target_body.snap_to_cell(Vector2i(random_x, random_y))
+
 	HintLabel.text = "Ready. Write Python code and press Submit."
 
 

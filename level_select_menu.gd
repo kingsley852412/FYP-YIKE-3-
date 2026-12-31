@@ -15,33 +15,9 @@ const PAGE_ANIMATION_DURATION: float = 0.32
 ## Number of pixels that the mouse drag to refresh the page.
 const DRAG_THRESHOLD: float = 90.0
 
-## When completing other levels, added their number here.
-const IMPLEMENTED_LEVELS := {
-	1: true,
-	2: true,
-	3: true,
-	4: true,
-	5: true,
-	6: true,
-	7: true,
-	8: true,
-	9: true,
-	10: true,
-	
-	11: true,
-	12: true,
-	13: true,
-	14: true,
-	15: true,
-	16: true,
-	17: true,
-	18: true,
-	19: true,
-	
-	20: true,
-	21: true,
-	22: true,
-}
+const Catalog = preload("res://level_catalog.gd")
+const IMPLEMENTED_LEVELS = Catalog.LEVELS
+var background_tween: Tween
 
 @onready var left_arrow_button: Button = $VBoxContainer/NavigationRow/LeftArrowButton
 
@@ -97,12 +73,12 @@ func _ready() -> void:
 
 	# Create pages and level buttons.
 	_build_pages()
+	_show_page((SceneManager.selected_level - 1) / LEVELS_PER_PAGE, false)
 
 	# Waiting for Godot Container to complete its first layout.
 	await get_tree().process_frame
 
 	_layout_pages()
-	_show_page(0, false)
 		
 
 ## Automatically create pages of level buttons.
@@ -138,16 +114,12 @@ func _build_pages() -> void:
 		for local_level_index in range(LEVELS_PER_PAGE):
 			var level_number := (page_index * LEVELS_PER_PAGE + local_level_index + 1)
 
+			if not IMPLEMENTED_LEVELS.has(level_number):
+				continue
 			var level_button := Button.new()
 			level_button.name = "LevelButton%d" % level_number
 			level_button.custom_minimum_size = BUTTON_MIN_SIZE
 			level_button.text = "Level %02d" % level_number
-
-			var implemented := IMPLEMENTED_LEVELS.has(level_number)
-
-			if not implemented:
-				level_button.disabled = true
-				level_button.text += "\nComing Soon"
 
 			level_button.pressed.connect(_on_level_button_pressed.bind(level_number))
 
@@ -199,6 +171,8 @@ func _show_page(page_index: int, animate: bool = true) -> void:
 	)
 
 	_update_page_header()
+	if background_tween != null and background_tween.is_valid():
+		background_tween.kill()
 
 	if animate:
 		_animate_to_current_page()
@@ -238,19 +212,17 @@ func _animate_to_current_page() -> void:
 
 ## When Switching Difficuties, Use this function to Switch Background's Alpha Values
 func _fade_background_to(target_index: int) -> void:
+	background_tween = create_tween().set_parallel()
 	for i in range(background_image_nodes.size()):
-		var bg: Node2D = background_image_nodes[i]
-		if bg == null:
-			continue
-			
+		var bg := background_image_nodes[i]
 		if i == target_index:
-			bg.visible = true
-			var tween := create_tween()
-			tween.tween_property(bg, "modulate:a", 1.0, PAGE_ANIMATION_DURATION)
-		elif bg.visible:
-			var tween := create_tween()
-			tween.tween_property(bg, "modulate:a", 0.0, PAGE_ANIMATION_DURATION)
-			tween.tween_callback(func(): bg.visible = false)
+			bg.show()
+		if bg.visible:
+			background_tween.tween_property(bg, "modulate:a", 1.0 if i == target_index else 0.0, PAGE_ANIMATION_DURATION)
+	background_tween.chain().tween_callback(func():
+		for i in range(background_image_nodes.size()):
+			background_image_nodes[i].visible = i == current_page
+	)
 
 ## Update category names, arrows, and page dots.
 func _update_page_header() -> void:

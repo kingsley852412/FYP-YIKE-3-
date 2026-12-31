@@ -45,31 +45,24 @@ func _input(event: InputEvent) -> void:
 	
 	# ================= 1. mouse Clicks processing =================
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:		
+		# A release may be outside this window after a fast drag.
+		if not event.pressed:
+			is_dragging = false
+			is_resizing = false
+			_active_resize_corner = ResizeCorner.NONE
+			return
 		# Get the Most Front UI
 		var hovered_control = get_viewport().gui_get_hovered_control()
 		# if self is Not the Most Front UI
 		if not (hovered_control == self or (hovered_control != null and self.is_ancestor_of(hovered_control))):
 			return	# dont do Anything
 		
-		if event.pressed:
-			# Resize corners are checked before the title bar because the
-			# top-left handle overlaps the title bar's corner.
-			var corner := _get_resize_corner_at(event.position)
-			if corner != ResizeCorner.NONE:
-				_begin_resize(corner, event.position)
-			# if clicked on TitleBar -> begin Dragging
-			elif title_bar != null and title_bar.get_global_rect().has_point(event.position):
-				is_dragging = true
-			
-			# if clicked anywhere on this Window
-			if self.get_global_rect().has_point(event.position):
-				self.move_to_front() # move window to Front
-				
-		else:
-			# if released Mouse Key, Stop dragging/resizing
-			is_dragging = false
-			is_resizing = false
-			_active_resize_corner = ResizeCorner.NONE
+		var corner := _get_resize_corner_at(event.position)
+		if corner != ResizeCorner.NONE:
+			_begin_resize(corner, event.position)
+		elif title_bar.get_global_rect().has_point(event.position):
+			is_dragging = true
+		move_to_front()
 
 	# ================= 2. mouse Drags processing =================
 	elif event is InputEventMouseMotion:
@@ -90,7 +83,8 @@ func _input(event: InputEvent) -> void:
 			self.position.y = clamp(self.position.y, 0, viewport_size.y - 50)
 			
 		elif is_resizing:
-			_update_resize(event.position)
+			# Anchor the opposite edge and keep the grabbed corner on screen.
+			_update_resize(event.position.clamp(viewport_rect.position, viewport_rect.end))
 
 
 func _get_resize_corner_at(mouse_position: Vector2) -> int:

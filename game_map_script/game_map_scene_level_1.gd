@@ -57,10 +57,10 @@ func setup(hintLabelInput: Label) -> void:
 	
 	hints.append_array(
 		[
-			"click execute button to run your code!",
+			"Click Submit to run your code.",
 			"try clicking hint button to get more hints!",
 			"when you are stuck, hit reset button to reset level progress",
-			"click code reset button resets your codes.",
+			"Reset Code restores the starter code.",
 			"Use robot.rescue() when you stand on the target.",
 		]
 	)

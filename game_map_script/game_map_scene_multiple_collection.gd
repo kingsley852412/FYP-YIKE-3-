@@ -45,6 +45,8 @@ func _ready() -> void:
 		target_bodies.append(new_target)
 	
 	robot_api.body = mc_body
+	# Any order of visits must fit, even if batteries alternate between corners.
+	robot_api.max_movement_steps = maxi(robot_api.max_movement_steps, num_of_targets * (10 + 5))
 	robot_api.target_body = target_body
 	robot_api.set_target_bodies(target_bodies)
 	
@@ -106,18 +108,19 @@ func level_reset() -> void:
 	for t in target_bodies:
 		t.visible = true		# make all Targets Visible, in case they are collected in prev Execution
 	robot_api.set_target_bodies(target_bodies)	# this is called to reset "Collected" Boolean record in robot_api 
-	target_coordinates = []
-	# generate a vec2 coordinate for each of target from (0, 0) to (10, 5)
-	var all_cells: Array[Vector2i] = []
-	for x in range(11):          # x: 0 ~ 10
-		for y in range(6):       # y: 0 ~ 5
-			if Vector2i(x, y) == mc_body_spawn_point:
-				continue         # exclude spawn point of player
-			all_cells.append(Vector2i(x, y))
-	all_cells.shuffle()
+	if not replaying_puzzle:
+		target_coordinates = []
+		# generate a vec2 coordinate for each of target from (0, 0) to (10, 5)
+		var all_cells: Array[Vector2i] = []
+		for x in range(11):          # x: 0 ~ 10
+			for y in range(6):       # y: 0 ~ 5
+				if Vector2i(x, y) == mc_body_spawn_point:
+					continue         # exclude spawn point of player
+				all_cells.append(Vector2i(x, y))
+		all_cells.shuffle()
 
-	for i in range(len(target_bodies)):
-		target_coordinates.append(all_cells[i])
+		for i in range(len(target_bodies)):
+			target_coordinates.append(all_cells[i])
 
 	assert (len(target_bodies) == len(target_coordinates))
 	
@@ -171,25 +174,16 @@ func execute_code(code_text: String) -> void:
 func _on_call_requested(method: String, args: Array, request_id: int, ticket: int) -> void:
 	var result: Dictionary = await robot_api.dispatch(method, args)
 	
-	if result.has("rescued"):
-		if result["rescued"]:
-			level_completed.emit()
-		elif not result["rescued"]:
-			level_failed.emit("Target not Rescued!")
-		else:
-			assert(false, "unexpected value: non-bool value on result['rescued']")
-			
-		stop_code()
-		
-	## assuming "rescued" and "collected" would appear in the same level code result
-	elif result.has("collected"):
+	if not compiler.is_running or ticket != compiler.generation:
+		return
+	if result.has("collected"):
 		_refresh_collection_readout()
-		if not result["collected"]:
-			level_failed.emit("Error!\nBattery not collected!")
-		else:
-			pass #does nothing if fails to collect Battery
-
-		if result["all_collected"]:
+		if not result.collected:
+			level_failed.emit("Move onto an uncollected battery before using robot.collect().")
+			stop_code()
+			return
+		if result.all_collected:
 			level_completed.emit()
-
+			stop_code()
+			return
 	compiler.reply(request_id, ticket, result.get("value"), result.get("error", ""))

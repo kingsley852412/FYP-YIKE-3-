@@ -47,9 +47,10 @@ func setup(hintLabelInput: Label) -> void:
 	
 	hints.append_array(
 		[
-			"Try using Variable to store Numbers!",
-			"Try a = a + 1, this changes value of a",
-			"using +, -, *, / calculates numberss",
+			"Read (x, y) from robot.position and (tx, ty) from robot.target_position.",
+			"Move abs(tx - x) tiles horizontally and abs(ty - y) vertically.",
+			"Move left for a smaller x, and up for a smaller y. Avoid detours.",
+			"Call robot.rescue() when you reach the target.",
 		]
 	)
 	
@@ -73,8 +74,8 @@ func level_reset() -> void:
 	var mc_animated_sprite: AnimatedSprite2D = $MCBody/AnimatedSprite2D
 	mc_animated_sprite.play("default")
 	
-	var target_cell: Vector2i
-	while true:
+	var target_cell: Vector2i = target_body.get_cell()
+	while not replaying_puzzle:
 		target_cell = Vector2i(randi_range(0, 10), randi_range(0, 5))
 		var dx: int = abs(target_cell.x - mc_cell.x)
 		var dy: int = abs(target_cell.y - mc_cell.y)

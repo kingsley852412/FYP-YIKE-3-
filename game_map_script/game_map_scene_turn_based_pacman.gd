@@ -386,9 +386,8 @@ func _enemy_turn() -> void:
 	var next_cell: Vector2i = path[1]
 	var direction: Vector2i = next_cell - enemy_cell
 	
-	await enemy_body.tile_movement(Vector2(direction))
-	
-	_resolve_robot_enemy_collision()
+	if await enemy_body.tile_movement(Vector2(direction)):
+		_resolve_robot_enemy_collision()
 
 
 ## Create a complete Robot round
@@ -428,25 +427,27 @@ func _execute_player_turn(method: String, args: Array) -> Dictionary:
 	if not moved:
 		return {"value": false}
 	
+	turn_number += 1
 	_collect_power_at(mc_body.get_cell())
-	
+
 	## The robot moves into an enemy square.
 	if _resolve_robot_enemy_collision():
 		return {"value": true}
 	
-	turn_number += 1
-	
 	## It is the enemy's turn only after the Robot has successfully completed one square.
+	var ticket := compiler.generation
 	await _enemy_turn()
-	
+	if ticket != compiler.generation:
+		return {"error": "Execution cancelled"}
+
 	if not level_finished:
 		_update_status()
 	
 	return {"value": true}
 	
 ## The turn order is now: Player calls move-> Robot completes an animation for one tile
-## -> Collect the Power Chip on that tile -> Check if the Robot has collided with an enemy
-## -> Turn + 1 -> Enemy moves one tile using BFS -> Check if the Enemy has collided with the Robot
+## -> Turn + 1 -> Collect the Power Chip -> Check collision
+## -> Enemy moves one tile using BFS -> Check if the Enemy has collided with the Robot
 ## -> Respond to the Python worker -> Player’s next line of Python code begins
 ## This prevents the Robot and the Enemy from running around randomly at the same time.
 

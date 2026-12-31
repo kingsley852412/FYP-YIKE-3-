@@ -38,6 +38,10 @@ var best_count: int = 0
 var _sneak_tween: Tween = null
 
 
+func play_area() -> Rect2:
+	return $RuleHud.get_rect().merge($StartLabel.get_rect()).merge($ExitLabel.get_rect())
+
+
 func _ready() -> void:
 	super._ready()
 	compiler.call_requested.connect(_on_call_requested)
@@ -122,7 +126,8 @@ func level_reset() -> void:
 	compiler.cancel()
 	robot_api.stop()
 
-	awake = generate_awake_schedule()
+	if not replaying_puzzle:
+		awake = generate_awake_schedule()
 	var info: Dictionary = analyze_awake_schedule(awake)
 	best_start = int(info["best_start"])
 	best_length = int(info["best_length"])

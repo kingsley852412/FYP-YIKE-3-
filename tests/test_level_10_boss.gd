@@ -106,10 +106,11 @@ func _run() -> void:
 	check("longest consecutive run" in level.hint_label.text, "initial hint states the rule")
 
 	# ---- Real player code through the worker: correct algorithm succeeds ----
+	var shown: Array = game.awake.duplicate()
 	level.code_text_edit.text = SOLVER
 	level.submit_button.pressed.emit()
-	# The UI's Submit handler calls level_reset() first, so this is a fresh schedule.
-	check(game.awake.size() == 30, "submission generated a schedule")
+	check(game.awake != shown, "submission rolls a fresh boss schedule")
+	check(game.rule_hud.awake == game.awake, "the HUD displays the fresh schedule")
 	await wait_for_finish()
 	check(game.mc_body.position.is_equal_approx(game.EXIT_POSITION), "correct sneak reaches the far-right exit")
 	check(game.mushroom_boss.is_awake == game.awake[game.SCHEDULE_LENGTH - 1],

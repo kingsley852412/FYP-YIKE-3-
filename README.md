@@ -5,7 +5,20 @@ Programming Game about basic programming/AI/Data analysis
 
 Players submit basic Python code and call the provided `robot` object. Each
 submission runs in a fresh CPython worker process; players do not need any
-third-party package. Imports are rejected.
+third-party package. Imports are rejected. Calling the built-in `sorted()`
+raises a `RuntimeError` with a hint about manual sorting.
+
+## Playing the campaign
+
+The level picker and Next Level share the mission IDs in `level_catalog.gd`.
+The playable sequence is 1–17, 20, 21. After 21 the player returns to Hard.
+To add a level, register its scene and script in the catalog and add its
+mission and starter to `level.gd`. Leave unreleased IDs out of the catalog.
+
+Submit and Retry restart the displayed puzzle and keep the player's source.
+Reset rerolls randomized puzzles. Reset Code restores the provided starter.
+The maze always runs the code visible in the editor. On levels 11 and 12,
+copying, printing and searching the array count towards the read limit.
 
 ## Player code editor
 
@@ -19,8 +32,19 @@ level's example; editing remains disabled while player code is running.
 To verify editing behavior and the Python integration:
 
 ```text
+godot --headless --path . --script tests/test_campaign.gd
 godot --headless --path . --script tests/test_player_code_edit.gd
+godot --headless --path . --script tests/test_sorting_levels.gd
+python -m unittest discover -s tests -p test_python_worker.py
 ```
+
+## Sorting levels
+
+Levels 13 and 14 require handwritten sorting. Read elements with `array[i]`
+or a loop and use `array.swap(i, j)` to move them. Iteration and copying
+count as reads. These levels also disable `.sort()` on temporary lists.
+Submit the original array with `robot.submit(array)`. Godot checks that the
+board and submitted values both match the answer after reads and swaps.
 
 ## Python runtime
 
@@ -28,8 +52,8 @@ godot --headless --path . --script tests/test_player_code_edit.gd
 for i in range(5):
     robot.move_right()
 robot.move_down(4)
-robot.rescue()
 print(robot.position)
+robot.rescue()
 ```
 
 `robot.move_up/down/left/right(steps=1)` returns whether the requested movement

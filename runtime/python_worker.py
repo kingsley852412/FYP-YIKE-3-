@@ -49,8 +49,9 @@ class Channel:
 
 
 class Robot:
-    def __init__(self, channel):
+    def __init__(self, channel, *, sort_array=None):
         self._channel = channel
+        self._sort_array = sort_array
 
     def _move(self, direction, steps):
         if type(steps) is not int:
@@ -140,6 +141,11 @@ class Robot:
         return self._channel.call("robot.merge", [power_a, power_b])
 
     def submit(self, *args):
+        if self._sort_array is not None:
+            if len(args) != 1 or args[0] is not self._sort_array:
+                raise RuntimeError("Submit the original array with robot.submit(array) after using array.swap(i, j).")
+            # Keep the existing JSON format without charging extra reads on submit.
+            return self._channel.call("robot.submit", [self._sort_array._items])
         return self._channel.call("robot.submit", [*args])
 
     def classify(self, index_of_query, prediction_class):
@@ -177,44 +183,30 @@ class Robot:
         return self._channel.call("robot.exit_unlocked", [])
 
 
-class CustomList(list):
-    def __init__(self, iterable=(), *, channel, positions):
-        super().__init__(iterable)   # populate with items
+class GameArray:
+    """Only values read through the live board are visible to player code."""
+
+    __slots__ = ("_items", "_channel", "_robot", "_positions")
+
+    def __init__(self, values, *, channel, positions):
+        self._items = list(values)
         self._channel = channel
         self._robot = Robot(channel)
+        self._positions = positions
 
-        self.start_row = 0
-        self.row_margin = 1
-        self.board_width = 11
+    def __len__(self):
+        return len(self._items)
 
-        # This will be initialized with data from Godot Script
-        self.positions = positions     # list of coordinates robot Goes to, when It Get/Set an array item
+    def __repr__(self):
+        # Iteration, copying and printing must pay the same read cost as indexing.
+        return repr(list(self))
 
-
-    def _get_position(self, index):
-        # to know which grid the robot should Goto when it Get/Set Array items,
-        # it recieves the list of coordinate from Godot GameMapScene Script,
-        # then look up the list and return the Coordinate.
-        if index < 0:
-            index += len(self)  # support Negative Index in array, by Players
-        if index < len(self.positions):
-            return self.positions[index]
-        
-        raise LookupError("CustomList._get_position() error!")
-
-    def swap(self, index_I, index_J):
-        if type(index_I) is not int or type(index_J) is not int:
-            raise TypeError("swap indices must be integers")
-            
-        # 1. 通知 Godot 播放交换动画，并真正修改 Godot 里的 array_values
-        self._channel.call("array.swap", [index_I, index_J])
-        
-        # 2. 同步 Python 内存中的底层数据（不触发额外的 __getitem__ 和 __setitem__）
-        # 使用 list.__getitem__ 和 list.__setitem__ 直接操作底层 C 数组
-        val_i = list.__getitem__(self, index_I)
-        val_j = list.__getitem__(self, index_J)
-        list.__setitem__(self, index_I, val_j)
-        list.__setitem__(self, index_J, val_i)
+    def _index(self, index):
+        if type(index) is not int:
+            raise TypeError("Use a single integer index, such as array[i].")
+        if not -len(self) <= index < len(self):
+            raise IndexError("array index out of range")
+        return index if index >= 0 else len(self) + index
 
     def sort(self, *args, **kwargs):
         raise RuntimeError(
@@ -222,36 +214,31 @@ class CustomList(list):
         )
 
     def __getitem__(self, index):
-        if isinstance(index, slice):
-            raise TypeError("Slice is not allowed! Please use array[i] with a single integer.")
-
-        print(f"[read] index={index}")
-
-        position = self._get_position(index)
-        
-        self._robot.goto(position)
+        index = self._index(index)
+        self._robot.goto(self._positions[index])
         self._channel.call("array.__getitem__", [index])
         self._channel.call("_wait", [])
-        
-        value = super().__getitem__(index)
-        # You can transform the value here, e.g. type coercion
-        return value
+        return self._items[index]
+
+    def index(self, value, start=0, stop=sys.maxsize, /):
+        # Preserve list.index semantics without exposing uncounted board values.
+        for i in range(*slice(start, stop).indices(len(self))):
+            if self[i] == value:
+                return i
+        raise ValueError(f"{value!r} is not in array")
+
+
+class SortingArray(GameArray):
+    __slots__ = ()
 
     def __setitem__(self, index, value):
-        ## player should now use .swap in sorting levels Instead
-        raise SyntaxError("Use array.swap(i, j) instead!")
+        raise TypeError("Use array.swap(i, j) to change the array.")
 
-        print(f"[write] index={index} value={value!r}")
-        position = self._get_position(index)
-        self._robot.goto(position)
-        
-        # Validation
-        # ONLY int/floats are allowed to be in CustomList
-        if not isinstance(value, int) and not isinstance(value, float):
-            raise TypeError(f"Only ints/floats allowed, got {type(value).__name__}")
-
-        self._channel.call("array.__setitem__", [index, value])
-        super().__setitem__(index, value)
+    def swap(self, i, j):
+        i, j = self._index(i), self._index(j)
+        if i != j:
+            self._channel.call("array.swap", [i, j])
+            self._items[i], self._items[j] = self._items[j], self._items[i]
 
 
 class CustomMinHeap:
@@ -327,10 +314,10 @@ class Board:
     def __init__(self, channel):
         self._channel = channel
 
-    def place(self, x, y):
-        if type(x) is not int or type(y) is not int:
-            raise TypeError("x and y must be integers")
-        return self._channel.call("board.place", [x, y])
+    def place(self, row, col):
+        if type(row) is not int or type(col) is not int:
+            raise TypeError("row and col must be integers")
+        return self._channel.call("board.place", [row, col])
 
     def revert(self):
         return self._channel.call("board.revert", [])
@@ -342,13 +329,12 @@ class Board:
         # 如果报错，channel.call 会自动 raise RuntimeError
         return self._channel.call("board.submit", [])
 
-
 def l2_distance(point_a, point_b):
     """Euclidean (L2) distance between two points with numeric x and y keys."""
     return math.hypot(point_a["x"] - point_b["x"], point_a["y"] - point_b["y"])
 
 
-def check_source(source):
+def check_source(source, *, manual_sort=False):
     if not source.strip():
         raise SyntaxError("Please enter some Python code")
     tree = ast.parse(source, filename=PLAYER_FILE)
@@ -356,8 +342,13 @@ def check_source(source):
         message = None
         if isinstance(node, (ast.Import, ast.ImportFrom)):
             message = "Imports are not available. Use Python basics and robot instead."
-        elif isinstance(node, ast.Attribute) and node.attr.startswith("_"):
-            message = "Private attributes are not available."
+        elif isinstance(node, (ast.Attribute, ast.MatchClass)):
+            # Class patterns also read attributes, even without a dotted expression.
+            attrs = node.kwd_attrs if isinstance(node, ast.MatchClass) else (node.attr,)
+            if manual_sort and "sort" in attrs:
+                message = ".sort() is disabled. Use loops and array.swap(i, j) to sort the array."
+            elif any(attr.startswith("_") for attr in attrs):
+                message = "Private attributes are not available."
         elif isinstance(node, ast.Name) and node.id.startswith("__"):
             message = "Internal names are not available."
         if message:
@@ -385,6 +376,9 @@ def execute(source, channel, max_steps=100000, max_output=16000, init_data = Non
         if text:
             channel.send({"type": "output", "text": text})
 
+    def blocked_sorted(*args, **kwargs):
+        raise RuntimeError("sorted() is disabled. Use loops and array.swap(i, j) to sort the array.")
+
     def trace(frame, event, arg):
         nonlocal steps
         if frame.f_code.co_filename == PLAYER_FILE:
@@ -399,76 +393,51 @@ def execute(source, channel, max_steps=100000, max_output=16000, init_data = Non
     names = """
         abs all any bin bool chr dict divmod enumerate filter float format frozenset
         hex int isinstance issubclass iter len list map max min next oct ord pow
-        range repr reversed round set slice sorted str sum tuple type callable zip
+        range repr reversed round set slice str sum tuple type callable zip
         object property staticmethod classmethod super __build_class__
         Exception ArithmeticError AssertionError AttributeError IndexError KeyError
         LookupError NameError NotImplementedError OverflowError RuntimeError
         StopIteration TypeError ValueError ZeroDivisionError
     """.split()
+    init_data = init_data or {}
+    manual_sort = init_data.get("_manual_sort", False)
     allowed = {name: getattr(builtins, name) for name in names}
     allowed["print"] = player_print
+    allowed["sorted"] = blocked_sorted if manual_sort else builtins.sorted
+    game_array = None
+    if "array" in init_data:
+        array_type = SortingArray if manual_sort else GameArray
+        game_array = array_type(init_data["array"], channel=channel,
+                                positions=init_data["_goto_coordinates"])
     namespace = {
-        "__builtins__": allowed, 
-        "__name__": "__player__", 
-        "robot": Robot(channel),
+        "__builtins__": allowed,
+        "__name__": "__player__",
+        "robot": Robot(channel, sort_array=game_array if manual_sort else None),
     }
-
-    # ======================================================
-    """
-    NEW Section for adding values from Godot to be accessed by player
-    adding those value to namespace
-    e.g. sending a randomized array generated in Godot to be access by player
-    """
-
-    if init_data:
-        for key in init_data:
-            # some Special Case for initializing values
-            if key == 'array':      # array to be used by player, initializes CustomList
-                assert isinstance(init_data['array'], list)
-
-                # also get the goto_coordinates for the GOTO() call in other member functions
-                goto_coordinates = init_data.get('_goto_coordinates', None)
-                assert goto_coordinates != None, "We forget to put \"_goto_coordinates\" in the init_data Dict!"
-                
-                namespace['array'] = CustomList(init_data['array'], channel = channel, positions = goto_coordinates)
-
-            elif key == 'tower':      # Create Hanoi Tower for hanoi Level, doesnt have actual init data
-                namespace['tower'] = Tower(channel)     # this if-else is only added to avoid tower appearing in other Levels.
-
-            elif key == 'board':      # Create Board for K-Queens Level, doesnt have actual init data
-                namespace['board'] = Board(channel)     # this if-else is only added to avoid Board appearing in other Levels.
-
-            elif key == 'power_cells':
-                # Level 18 exposes ONLY the heap object; the raw list is not
-                # added to the player's namespace. Heap operations are purely
-                # Python-side and do not request any animation from Godot.
-                assert isinstance(init_data['power_cells'], list)
-                namespace['power_heap'] = CustomMinHeap(init_data['power_cells'])
-
-            elif key == 'grid':
-                # Level 19 exposes the grid plus one pre-created EMPTY queue as
-                # `q`. The CustomQueue class itself is deliberately not added
-                # to the player's namespace. Queue operations stay local to
-                # Python and never animate or mutate the Godot-owned grid.
-                assert isinstance(init_data['grid'], list)
-                namespace['grid'] = init_data['grid']
-                namespace['q'] = CustomQueue()
-
-            elif key == '_enable_l2_distance':
-                # Level 22 only: pure math convenience so the exercise stays
-                # focused on KNN ranking and voting. This is trusted helper
-                # code, not player input, and does not send a robot request.
-                if init_data[key]:
-                    namespace['l2_distance'] = l2_distance
-
-            # non-special case, just initalize as normally as normal data types
-            else:
-                namespace[key] = init_data[key]
-
-    # ======================================================
+    for key, value in init_data.items():
+        if key.startswith("_"):
+            if key == "_enable_l2_distance" and value:
+                namespace["l2_distance"] = l2_distance
+            continue
+        if key == "array":
+            value = game_array
+        elif key == "tower":
+            value = Tower(channel)
+        elif key == "board":
+            value = Board(channel)
+        elif key == "power_cells":
+            assert isinstance(value, list)
+            namespace["power_heap"] = CustomMinHeap(value)
+            continue
+        elif key == "grid":
+            assert isinstance(value, list)
+            namespace["grid"] = value
+            namespace["q"] = CustomQueue()
+            continue
+        namespace[key] = value
 
     try:
-        program = check_source(source)
+        program = check_source(source, manual_sort=manual_sort)
         sys.settrace(trace)
         exec(program, namespace, namespace)
     finally:

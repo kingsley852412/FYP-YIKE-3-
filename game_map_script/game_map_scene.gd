@@ -39,7 +39,7 @@ var compiler: Compiler
 var HintLabel: Label
 
 ## Index of the hint currently shown. Cycled by [method refresh_hint].
-var current_hint_index: int = 0
+var current_hint_index := -1
 
 ## Hints shown to the player. Base entries are shared by all levels; subclasses append
 ## level-specific hints string in their own [method setup] override.
@@ -71,6 +71,31 @@ func setup(hintLabelInput: Label) -> void:
 	HintLabel = hintLabelInput
 	level_reset()
 
+## Measure the full local board once, before cells disappear during play.
+func play_area() -> Rect2:
+	var bounds := Rect2()
+	for child in get_children():
+		if not child is TileMapLayer or child.tile_set == null:
+			continue
+		var grid: Rect2i = child.get_used_rect()
+		if not grid.has_area():
+			continue
+		var tile_size := Vector2(child.tile_set.tile_size)
+		var area: Rect2 = child.transform * Rect2(Vector2(grid.position) * tile_size, Vector2(grid.size) * tile_size)
+		bounds = bounds.merge(area) if bounds.has_area() else area
+	return bounds
+
+
+## Submit and Retry restore the displayed puzzle. Only Reset rolls a new one.
+var replaying_puzzle := false
+
+func restart_attempt() -> void:
+	replaying_puzzle = true
+	level_reset()
+	replaying_puzzle = false
+	robot_api.steps_used = 0
+
+
 ## Restores the level to its starting state.
 ## [b]Virtual — every subclass must override this.[/b]
 func level_reset() -> void:
@@ -91,7 +116,8 @@ func stop_code() -> void:
 func refresh_hint() -> void:
 	assert(HintLabel != null, "HintLabel Not Initialized/ missing")
 	
-	# show the next hint in the list to the player
+	if hints.is_empty():
+		return
 	current_hint_index += 1
 	current_hint_index %= len(hints)
 	

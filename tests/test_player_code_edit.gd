@@ -1,5 +1,5 @@
 extends SceneTree
-## Tests real editor input and the level integration; no Python syntax reimplementation.
+## Tests real editor input, syntax highlighting and level integration.
 
 var failures := 0
 var editor: CodeEdit
@@ -83,12 +83,42 @@ func _run() -> void:
 	check(color_at(0, 11) == editor.STRING_COLOR, "keywords and comments inside string stay string-colored")
 	await action("ui_text_newline")
 	check(editor.get_line(1).is_empty(), "colon inside string does not indent")
+	await prepare('print("a is now " + str(a))')
+	check(color_at(0, 16) == editor.STRING_COLOR, "double-quoted string includes its closing quote")
+	check(color_at(0, 18) == editor.SYMBOL_COLOR, "operator after a string has its own color")
+	check(color_at(0, 20) == editor.BUILTIN_COLOR, "level 2 str() resumes builtin highlighting")
+	await prepare("print('a\\'b#c', 'd') # note")
+	check(color_at(0, 11) == editor.STRING_COLOR, "escaped quote keeps the hash inside the string")
+	check(color_at(0, 14) == editor.SYMBOL_COLOR, "comma separates two strings")
+	check(color_at(0, 17) == editor.STRING_COLOR, "second single-quoted string highlighted")
+	check(color_at(0, 21) == editor.COMMENT_COLOR, "comment after a string has its own color")
+	await prepare('s = "unfinished\nprint("next")')
+	check(color_at(0, 8) == editor.STRING_COLOR, "unfinished string highlighted while typing")
+	check(color_at(1, 0) == editor.BUILTIN_COLOR, "unfinished string stops at newline")
+	check(color_at(1, 7) == editor.STRING_COLOR, "next line can start its own string")
+	await prepare('s = "first\\\nsecond" + str(1)')
+	check(color_at(1, 0) == editor.STRING_COLOR, "backslash continues a quoted string")
+	check(color_at(1, 10) == editor.BUILTIN_COLOR, "continued string ends at closing quote")
+	await prepare('x = f"值 {n}" + r"#" # "quoted"')
+	check(color_at(0, 4) == editor.STRING_COLOR, "f-string prefix colored with the string")
+	check(color_at(0, 16) == editor.STRING_COLOR, "hash inside a raw string stays string-colored")
+	check(color_at(0, 24) == editor.COMMENT_COLOR, "quotes inside a comment have no effect")
+	await prepare('if mode == "go":')
+	check(editor.is_in_string(0, 16) == -1, "CodeEdit recognizes the closing quote before a colon")
+	await action("ui_text_newline")
+	check(editor.get_line(1) == "    ", "block after a quoted comparison indents")
 	await prepare("# if True:")
 	await action("ui_text_newline")
 	check(editor.get_line(1).is_empty(), "colon inside comment does not indent")
 	await prepare('message = """first\n# second\nlast"""\nx = 2')
 	check(color_at(1, 0) == editor.STRING_COLOR, "triple-quoted string carries across lines")
 	check(color_at(3, 4) == editor.NUMBER_COLOR, "highlighting resumes after triple-quoted string")
+	editor.set_line(0, "message = 'first'")
+	await process_frame
+	check(color_at(1, 0) == editor.COMMENT_COLOR, "editing an opening quote updates following lines")
+	editor.undo()
+	await process_frame
+	check(color_at(1, 0) == editor.STRING_COLOR, "undo restores multiline highlighting")
 
 	await prepare("robot.move_right()\nrobot.move_down()")
 	editor.select(0, 0, 1, editor.get_line(1).length())
@@ -108,6 +138,7 @@ func _run() -> void:
 	level.reset_code_input(1)
 	check(editor.text == level.DEFAULT_CODE_TEXT[1].replace("\r\n", "\n"), "Reset Code preserves default source")
 	check(editor.syntax_highlighter != null, "Reset Code keeps highlighting")
+	await prepare("if True:\n    robot.move_right()")
 	level._on_code_error(2)
 	check(editor.get_selected_text() == "    robot.move_right()", "error-line selection works with CodeEdit")
 

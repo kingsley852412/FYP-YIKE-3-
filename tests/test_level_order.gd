@@ -4,6 +4,7 @@ extends SceneTree
 ## 15 Quick Sort, 16 Break the Walls.
 
 var failures: int = 0
+const Catalog = preload("res://level_catalog.gd")
 
 
 func _initialize() -> void:
@@ -41,9 +42,9 @@ func _run() -> void:
 			"level %d loads with the correct title" % level_number)
 		check(level.MISSION_TEXT[level_number]["title"] == info[0],
 			"level %d has the expected mission title" % level_number)
-		check(level.LEVEL_PATHS[level_number].ends_with(info[1]),
+		check(Catalog.LEVELS[level_number].scene.ends_with(info[1]),
 			"level %d points to the expected scene" % level_number)
-		check(level.LEVEL_SCRIPT_PATHS[level_number].ends_with(info[2]),
+		check(Catalog.LEVELS[level_number].script.ends_with(info[2]),
 			"level %d points to the expected script" % level_number)
 		check(level.game_map_scene.get_script().resource_path.ends_with(info[2]),
 			"level %d actually loads the expected GameMapScene script" % level_number)
@@ -76,15 +77,14 @@ func _run() -> void:
 		await process_frame
 
 	# 5-7 deliberately remain Minimum Steps -> Exploding Wall -> Multiple Collection.
-	var early = load("res://level.gd").new()
-	check(early.LEVEL_SCRIPT_PATHS[5].ends_with("game_map_scene_minimum_step.gd"), "5 is Minimum Steps")
-	check(early.LEVEL_SCRIPT_PATHS[6].ends_with("game_map_scene_exploding_wall.gd"), "6 is Exploding Wall")
-	check(early.LEVEL_SCRIPT_PATHS[7].ends_with("game_map_scene_multiple_collection.gd"), "7 is Multiple Collection")
-	check(early.LEVEL_SCRIPT_PATHS[11].ends_with("game_map_scene_linear_search.gd"), "11 remains Linear Search")
-	check(early.LEVEL_SCRIPT_PATHS[17].ends_with("game_map_scene_k_queen.gd"), "17 remains K-Queens")
-	check(early.LEVEL_SCRIPT_PATHS[18].ends_with("game_map_scene_power_merge.gd"), "18 remains Power Cell Merge")
-	check(early.LEVEL_SCRIPT_PATHS[19].ends_with("game_map_scene_hazard_bloom.gd"), "19 remains Hazard Bloom")
-	early.free()
+	check(Catalog.LEVELS[5].script.ends_with("game_map_scene_minimum_step.gd"), "5 is Minimum Steps")
+	check(Catalog.LEVELS[6].script.ends_with("game_map_scene_exploding_wall.gd"), "6 is Exploding Wall")
+	check(Catalog.LEVELS[7].script.ends_with("game_map_scene_multiple_collection.gd"), "7 is Multiple Collection")
+	check(Catalog.LEVELS[11].script.ends_with("game_map_scene_linear_search.gd"), "11 remains Linear Search")
+	check(Catalog.LEVELS[17].script.ends_with("game_map_scene_k_queen.gd"), "17 remains K-Queens")
+	check(Catalog.LEVELS[18].script.ends_with("game_map_scene_power_merge.gd"), "18 remains Power Cell Merge")
+	check(Catalog.LEVELS[19].script.ends_with("game_map_scene_hazard_bloom.gd"), "19 remains Hazard Bloom")
+	check(Catalog.LEVELS[22].script.ends_with("game_map_scene_knn.gd"), "22 remains Nearest Echoes")
 
 	scene_manager.selected_level = 1
 	print("Level order tests: %d failures" % failures)

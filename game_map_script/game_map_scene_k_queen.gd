@@ -53,7 +53,9 @@ func execute_code(code_text: String) -> void:
 # ==========================================
 
 # Note that this is async (due to await being used)
-func board_place(x: int, y: int) -> Dictionary:
+func board_place(row: int, col: int) -> Dictionary:
+	var x := col
+	var y := row
 	var ticket = _board_generation
 	
 	if x < 0 or x >= NUM_OF_QUEENS or y < 0 or y >= NUM_OF_QUEENS:
@@ -61,7 +63,7 @@ func board_place(x: int, y: int) -> Dictionary:
 	if Vector2i(x, y) in placed_queens:
 		return {"error": "Position already has a Queen!"}
 	if placed_queens.size() >= NUM_OF_QUEENS:
-		return {"error": "Already placed 8 Queens. Cannot place more!"}
+		return {"error": "All %d queens have been placed." % NUM_OF_QUEENS}
 		
 	var new_queen: mcBody = target_body.duplicate()
 	new_queen.visible = true
@@ -97,7 +99,7 @@ func board_place(x: int, y: int) -> Dictionary:
 	await get_tree().create_timer(0.1).timeout	# wait 0.1 second, just to let player See the Piece Clerly
 	
 	if ticket != _board_generation:
-		if new_queen:
+		if is_instance_valid(new_queen):
 			new_queen.queue_free() # 被打断了，直接销毁
 		return {"error": "Execution cancelled"}
 	

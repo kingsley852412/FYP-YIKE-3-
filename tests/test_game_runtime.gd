@@ -3,7 +3,7 @@ extends SceneTree
 
 var failures := 0
 var level: Control
-var game: GameMapScene
+var game  # Load via the scene after project autoloads have initialized.
 
 
 func _initialize() -> void:
@@ -44,8 +44,9 @@ func _run() -> void:
 	await process_frame
 	game = level.game_map_scene
 	game.mc_body.movement_delay = 0.01
-	await submit(level.code_text_edit.text)
-	check(game.mc_body.get_cell() == Vector2i(5, 4), "default program reaches target")
+	# The starter deliberately needs editing. Exercise a valid rescue program.
+	await submit("robot.move_down(4)\nrobot.move_right(5)\nprint(robot.position)\nrobot.rescue()")
+	check(game.mc_body.get_cell() == Vector2i(5, 4), "rescue program reaches target")
 	check(level.output_text.text == "(5, 4)\n", "Python output reaches UI")
 	check(not level.submit_button.disabled and level.stop_button.disabled, "buttons restored after success")
 
@@ -84,7 +85,9 @@ func _run() -> void:
 	game.execute_code("robot.move_down()")
 	check(game.compiler.generation == first_generation, "duplicate submission ignored")
 	await wait_for_movement()
-	level.reset_button.pressed.emit()
+	# A board reset cancels the old worker synchronously. The UI also locks
+	# submission during its cloud transition, which is covered separately.
+	game.level_reset()
 	game.mc_body.movement_delay = 0.01
 	await submit("robot.move_right()")
 	await create_timer(0.4).timeout
@@ -98,6 +101,13 @@ func _run() -> void:
 	await create_timer(0.4).timeout
 	check(game.mc_body.get_cell() == Vector2i.ZERO, "Stop cancels pending movement")
 	check(not game.compiler.is_running, "Stop terminates worker")
+
+	# The runner borrows the level data for this run. It must not clear the
+	# caller's dictionary when the worker exits.
+	var puzzle := {"target": 42}
+	game.compiler.run_code("assert target == 42", puzzle)
+	await wait_for_finish()
+	check(puzzle.get("target") == 42, "worker cleanup leaves level data intact")
 
 	# Host deadline remains effective even if player catches a trace-limit exception.
 	game.compiler.max_runtime_seconds = 0.2

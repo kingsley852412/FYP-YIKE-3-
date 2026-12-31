@@ -76,7 +76,7 @@ func run_code(source: String, init_data: Dictionary = {}) -> bool:
 		return false
 	_source = source
 	
-	_init_data = init_data		# NEW line about setting _init_data
+	_init_data = init_data
 	
 	_started_at = Time.get_ticks_msec()
 	_pid = OS.create_process(executable, PackedStringArray([
@@ -234,10 +234,10 @@ func _cleanup() -> void:
 	_pending_id = 0
 	_requests = 0
 	_printed = 0
+	# Release our reference without clearing the level's original dictionary.
+	_init_data = {}
 	is_running = false
 	running_changed.emit(false)
-	
-	_init_data.clear()		# NEW
 
 
 func _find_python() -> String:

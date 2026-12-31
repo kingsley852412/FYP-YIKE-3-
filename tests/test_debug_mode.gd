@@ -26,7 +26,7 @@ func _run() -> void:
 	await process_frame
 	await create_timer(0.2).timeout
 	check(level.title_label.text == "Level 1", "normal mode title has no debug marker")
-	check(level.code_text_edit.text == level.DEFAULT_CODE_TEXT[1], "normal mode loads DEFAULT_CODE_TEXT")
+	check(level.code_text_edit.text == level.DEFAULT_CODE_TEXT[1].replace("\r\n", "\n"), "normal mode loads DEFAULT_CODE_TEXT")
 
 	# ---- Settings CheckButton toggles SceneManager.debug_mode ----------------
 	level.queue_free()
@@ -51,14 +51,14 @@ func _run() -> void:
 	await process_frame
 	await create_timer(0.2).timeout
 	check(debug_level.title_label.text == "Level 7 [debug]", "debug mode adds [debug] to the title")
-	check(debug_level.code_text_edit.text == debug_level.DEBUG_CODE_TEXT[7],
+	check(debug_level.code_text_edit.text == debug_level.DEBUG_CODE_TEXT[7].replace("\r\n", "\n"),
 		"debug mode loads DEBUG_CODE_TEXT")
 	check(debug_level.code_text_edit.text != debug_level.DEFAULT_CODE_TEXT[7],
 		"debug answer differs from the player starter code")
 	debug_level.code_text_edit.text = "changed by the player"
 	debug_level.reset_code_button.pressed.emit()
 	await process_frame
-	check(debug_level.code_text_edit.text == debug_level.DEBUG_CODE_TEXT[7],
+	check(debug_level.code_text_edit.text == debug_level.DEBUG_CODE_TEXT[7].replace("\r\n", "\n"),
 		"Reset Code reloads the debug answer while debug mode is ON")
 
 	# ---- Toggle OFF: default code selected again -----------------------------
@@ -67,7 +67,7 @@ func _run() -> void:
 	check(scene_manager.debug_mode == false, "toggling CheckButton OFF clears SceneManager.debug_mode")
 	debug_level.reset_code_button.pressed.emit()
 	await process_frame
-	check(debug_level.code_text_edit.text == debug_level.DEFAULT_CODE_TEXT[7],
+	check(debug_level.code_text_edit.text == debug_level.DEFAULT_CODE_TEXT[7].replace("\r\n", "\n"),
 		"Reset Code reloads player starter code after debug mode is OFF")
 
 	# ---- Answer coverage and untouched groupmate levels ----------------------

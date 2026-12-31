@@ -82,6 +82,9 @@ func level_reset() -> void:
 	
 	target_body.snap_to_cell(Vector2i(7, 4))
 	
+	# set_pattern only writes occupied cells. Erase the opened tunnel as well.
+	road_tile_map_layer.clear()
+	mountain_tile_map_layer.clear()
 	road_tile_map_layer.set_pattern(Vector2i(0, 0), _road_pattern)
 	mountain_tile_map_layer.set_pattern(Vector2i(4, 0), _mountain_pattern)
 	

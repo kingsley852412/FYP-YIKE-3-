@@ -760,18 +760,18 @@ Write the sort yourself. [code]sorted()[/code] and [code].sort()[/code] are disa
 Values may be negative. For each wall separately, remember the running sum and the best start/end found so far. The attack must match the wall's minimum sum to break it.""",
 	},
 	17: {
-		"title": "K-Queens",
+		"title": "K-Queens · Signal Relays",
 		"body": """[b]Objective[/b]
-Place N queens on an N×N board so that no two queens attack each other.
+Place N signal relays on the N×N grid. Relays in the same row, column or diagonal interfere with each other and turn red.
 
 [b]Commands[/b]
-[code]board.place(row, col)[/code] places a queen.
-[code]board.has_conflict()[/code] checks the current placement.
-[code]board.revert()[/code] removes the most recently placed queen.
-[code]board.submit()[/code] submits the completed board.
+[code]board.place(row, col)[/code] installs a relay.
+[code]board.has_conflict()[/code] returns True if any signals interfere.
+[code]board.revert()[/code] removes the last relay.
+[code]board.submit()[/code] checks the completed network.
 
 [b]Hint[/b]
-Try one row at a time. If a choice leads to a dead end, revert it and try the next column — recursion with backtracking.""",
+Try one row at a time. If a relay causes interference, remove it and try the next column.""",
 	},
 	18: {
 		"title": "Power Cell Merge",

@@ -2,9 +2,10 @@
 
 [ext_resource type="Texture2D" uid="uid://bosf4nmedmwdr" path="res://asset/tiles-animated.png" id="1_lxasa"]
 [ext_resource type="Script" uid="uid://d3n58aoqfdgwu" path="res://mc_body.gd" id="2_5kwhr"]
-[ext_resource type="SpriteFrames" uid="uid://dyoaxcgftr6lq" path="res://asset/human_sprite_frames.tres" id="3_4wggd"]
-[ext_resource type="PackedScene" uid="uid://drbqdou6e7qss" path="res://number_tag.tscn" id="4_gg0ad"]
+[ext_resource type="Texture2D" path="res://asset/array_chip.png" id="3_chip"]
+[ext_resource type="Script" path="res://ui/chip_display.gd" id="4_display"]
 [ext_resource type="SpriteFrames" uid="uid://ci86qkt83u5sg" path="res://asset/robot_sprite_frames.tres" id="5_x64cq"]
+[ext_resource type="Material" path="res://asset/board_scale2x.tres" id="6_scale"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_oi3di"]
 texture = ExtResource("1_lxasa")
@@ -63,17 +64,22 @@ radius = 5.0990195
 radius = 5.0990195
 
 [node name="GameMapScene" type="Node2D" unique_id=1966619356]
+texture_filter = 1
 y_sort_enabled = true
 
 [node name="RoadTileMapLayer" type="TileMapLayer" parent="." unique_id=1730706158]
 z_index = -1
-scale = Vector2(4.3, 4.3)
+material = ExtResource("6_scale")
+position = Vector2(28, 24)
+scale = Vector2(4, 4)
 tile_map_data = PackedByteArray("AAAFAAMAAQAAAAAAAAABAAEAAQAAAAAAAAABAAIAAQAAAAAAAAABAAMAAQAAAAAAAAABAAQAAQAAAAAAAAACAAEAAQAAAAAAAAACAAIAAQAAAAAAAAACAAMAAQAAAAAAAAACAAQAAQAAAAAAAAADAAEAAQAAAAAAAAADAAIAAQAAAAAAAAADAAMAAQAAAAAAAAADAAQAAQAAAAAAAAAEAAEAAQAAAAAAAAAEAAIAAQAAAAAAAAAEAAMAAQAAAAAAAAAEAAQAAQAAAAAAAAAFAAEAAQAAAAAAAAAFAAIAAQAAAAAAAAAFAAQAAQAAAAAAAAAGAAEAAQAAAAAAAAAGAAIAAQAAAAAAAAAGAAMAAQAAAAAAAAAGAAQAAQAAAAAAAAAHAAEAAQAAAAAAAAAHAAIAAQAAAAAAAAAHAAMAAQAAAAAAAAAHAAQAAQAAAAAAAAAIAAEAAQAAAAAAAAAIAAIAAQAAAAAAAAAIAAMAAQAAAAAAAAAIAAQAAQAAAAAAAAAJAAEAAQAAAAAAAAAJAAIAAQAAAAAAAAAJAAMAAQAAAAAAAAAJAAQAAQAAAAAAAAAAAAAAAQAAAAAAAAAAAAEAAQAAAAAAAAAAAAIAAQAAAAAAAAAAAAMAAQAAAAAAAAAAAAQAAQAAAAAAAAAAAAUAAQAAAAAAAAABAAAAAQAAAAAAAAABAAUAAQAAAAAAAAACAAAAAQAAAAAAAAACAAUAAQAAAAAAAAADAAAAAQAAAAAAAAADAAUAAQAAAAAAAAAEAAAAAQAAAAAAAAAEAAUAAQAAAAAAAAAFAAAAAQAAAAAAAAAFAAUAAQAAAAAAAAAGAAAAAQAAAAAAAAAGAAUAAQAAAAAAAAAHAAAAAQAAAAAAAAAHAAUAAQAAAAAAAAAIAAAAAQAAAAAAAAAIAAUAAQAAAAAAAAAJAAAAAQAAAAAAAAAJAAUAAQAAAAAAAAAKAAAAAQAAAAAAAAAKAAEAAQAAAAAAAAAKAAIAAQAAAAAAAAAKAAMAAQAAAAAAAAAKAAQAAQAAAAAAAAAKAAUAAQAAAAAAAAAAAAYAAQAAAAAAAAABAAYAAQAAAAAAAAACAAYAAQAAAAAAAAADAAYAAQAAAAAAAAAEAAYAAQAAAAAAAAAFAAYAAQAAAAAAAAAGAAYAAQAAAAAAAAAHAAYAAQAAAAAAAAAIAAYAAQAAAAAAAAAJAAYAAQAAAAAAAAAKAAYAAQAAAAAAAAAAAAcAAQAAAAAAAAABAAcAAQAAAAAAAAACAAcAAQAAAAAAAAADAAcAAQAAAAAAAAAEAAcAAQAAAAAAAAAFAAcAAQAAAAAAAAAGAAcAAQAAAAAAAAAHAAcAAQAAAAAAAAAIAAcAAQAAAAAAAAAJAAcAAQAAAAAAAAAKAAcAAQAAAAAAAAA=")
 tile_set = SubResource("TileSet_0b4ue")
 
 [node name="MountainTileMapLayer" type="TileMapLayer" parent="." unique_id=453869002]
 y_sort_enabled = true
-scale = Vector2(4.3, 4.3)
+material = ExtResource("6_scale")
+position = Vector2(28, 24)
+scale = Vector2(4, 4)
 tile_set = SubResource("TileSet_uhp08")
 
 [node name="TargetBody" type="CharacterBody2D" parent="." unique_id=700413905]
@@ -85,14 +91,11 @@ metadata/_edit_group_ = true
 [node name="CollisionShape2D" type="CollisionShape2D" parent="TargetBody" unique_id=908686093]
 shape = SubResource("CircleShape2D_l0olh")
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="TargetBody" unique_id=1869722130]
-position = Vector2(0, 2)
-sprite_frames = ExtResource("3_4wggd")
-autoplay = "default"
-
-[node name="NumberTag" parent="TargetBody" unique_id=916065628 instance=ExtResource("4_gg0ad")]
-position = Vector2(-4.25, 2.75)
-scale = Vector2(0.07, 0.07)
+[node name="NumberTag" type="Sprite2D" parent="TargetBody" unique_id=916065628]
+position = Vector2(0, 4)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("3_chip")
+script = ExtResource("4_display")
 
 [node name="MCBody" type="CharacterBody2D" parent="." unique_id=2020776745]
 position = Vector2(377, 258)
@@ -104,5 +107,7 @@ metadata/_edit_group_ = true
 shape = SubResource("CircleShape2D_f2txt")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="MCBody" unique_id=435194801]
+material = ExtResource("6_scale")
+position = Vector2(0, 4.5)
 sprite_frames = ExtResource("5_x64cq")
 autoplay = "default"

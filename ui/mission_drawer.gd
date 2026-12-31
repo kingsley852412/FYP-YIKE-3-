@@ -35,7 +35,7 @@ func set_mission(title: String, body: String) -> void:
 
 func _layout_panel() -> void:
 	_panel_height = floorf(maxf(size.y, 1.0) * max_height_ratio)
-	drawer_panel.size = Vector2(size.x, _panel_height)
+	drawer_panel.offset_bottom = drawer_panel.offset_top + _panel_height
 	if not is_open and _slide_tween == null:
 		drawer_panel.position.y = -_panel_height
 

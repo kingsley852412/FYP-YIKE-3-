@@ -63,11 +63,6 @@ var search_path: Array[Vector2i] = []
 ## Search for the color of the grid cell currently occupied by the robot.
 var search_visual_robot_cell: Vector2i = Vector2i.ZERO
 
-## For DEVELOPMENT TEST , you can change this boolen to true and skip the coding.
-## true：Ignore the contents of the game's Code Editor and execute DFS_TEST_CODE.
-## false：The program entered by the player in the Code Editor will be executed normally.
-const USE_DFS_TEST_CODE: bool = true
-
 var item_nodes: Array[Sprite2D] = []
 var collected_items: int = 0
 var exit_unlocked: bool = false
@@ -109,8 +104,6 @@ func _ready() -> void:
 	robot_api.target_body = mc_body
 	
 	_cache_tile_samples()
-	_generate_new_level()
-	_create_items()
 	
 	compiler.call_requested.connect(_on_call_requested)
 	compiler.execution_failed.connect(_on_execution_failed)
@@ -351,7 +344,6 @@ func _create_items() -> void:
 		items_container.add_child(item)
 		item_nodes.append(item)
 	
-	_set_item_positions()
 
 func _set_item_positions() -> void:
 	assert(
@@ -437,6 +429,10 @@ func level_reset() -> void:
 	compiler.cancel()
 	robot_api.stop()
 	
+	if not replaying_puzzle:
+		_generate_new_level()
+	if item_nodes.is_empty():
+		_create_items()
 	collected_items = 0
 	exit_unlocked = false
 	level_finished = false
@@ -673,114 +669,5 @@ func execute_code(code_text: String) -> void:
 		return
 	robot_api.begin_run()
 	
-	# Default: Player's input is used .
-	var source_code: String = code_text
-	
-	if USE_DFS_TEST_CODE and OS.is_debug_build():
-		# Test mode: Switch to using the built-in DFS answer.
-		source_code = DFS_TEST_CODE
-		HintLabel.text = "Running built-in DFS test solution..."
-		print("WARNING: Running DFS_TEST_CODE instead of player code.")
-	else:
-		# Normal mode: Use the player program within the Code Editor.
-		HintLabel.text = "Running..."
-		
-	compiler.run_code(source_code)
-
-## A complete DFS solution used only during development.
-##
-## Important:
-## Top-level Python lines inside this multiline String must not
-## contain leading tabs or spaces, otherwise Python may report
-## "unexpected indent".
-const DFS_TEST_CODE: String = """
-visited = set()
-
-
-def explore():
-    position = robot.position
-
-    if position in visited:
-        return False
-
-    visited.add(position)
-
-    print(
-        "Visiting:",
-        position,
-        "Items remaining:",
-        robot.items_remaining
-    )
-
-    # After collecting the final item, every recursive call
-    # returns True and backtracks towards the starting cell.
-    if robot.exit_unlocked:
-        print("All items collected. Backtracking to exit.")
-        return True
-
-    view = robot.scan()
-    x, y = position
-
-    directions = [
-        (
-            "up",
-            (x, y - 1),
-            robot.move_up,
-            robot.move_down
-        ),
-        (
-            "right",
-            (x + 1, y),
-            robot.move_right,
-            robot.move_left
-        ),
-        (
-            "down",
-            (x, y + 1),
-            robot.move_down,
-            robot.move_up
-        ),
-        (
-            "left",
-            (x - 1, y),
-            robot.move_left,
-            robot.move_right
-        ),
-    ]
-
-    for direction_name, next_position, move_forward, move_back in directions:
-        if view[direction_name] == "wall":
-            continue
-
-        if next_position in visited:
-            continue
-
-        print(
-            "Moving",
-            direction_name,
-            "from",
-            position,
-            "to",
-            next_position
-        )
-
-        if move_forward():
-            found_everything = explore()
-
-            print(
-                "Backtracking from",
-                robot.position,
-                "to",
-                position
-            )
-
-            move_back()
-
-            if found_everything:
-                return True
-
-    return False
-
-
-explore()
-"""
+	HintLabel.text = "Running..."
+	compiler.run_code(code_text)

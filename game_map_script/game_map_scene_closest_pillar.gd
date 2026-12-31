@@ -65,17 +65,18 @@ func level_reset() -> void:
 		t.visible = true
 	robot_api.set_target_bodies(target_bodies)
 
-	pillar_coordinates = []
-	var all_cells: Array[Vector2i] = []
-	for x in range(11):
-		for y in range(6):
-			if Vector2i(x, y) == start_cell:
-				continue
-			all_cells.append(Vector2i(x, y))
-	all_cells.shuffle()
+	if not replaying_puzzle:
+		pillar_coordinates = []
+		var all_cells: Array[Vector2i] = []
+		for x in range(11):
+			for y in range(6):
+				if Vector2i(x, y) == start_cell:
+					continue
+				all_cells.append(Vector2i(x, y))
+		all_cells.shuffle()
 
-	for i in range(len(target_bodies)):
-		pillar_coordinates.append(Vector2(all_cells[i]))
+		for i in range(len(target_bodies)):
+			pillar_coordinates.append(Vector2(all_cells[i]))
 
 	assert(len(target_bodies) == len(pillar_coordinates))
 

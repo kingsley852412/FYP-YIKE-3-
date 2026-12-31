@@ -61,16 +61,14 @@ func tile_movement(direction: Vector2) -> bool:
 	if tiles.get_cell_source_id(target_cell)==-1: 
 		## Adding bump animation.
 		await bump(direction)
-		bumped_into_wall.emit()
+		if ticket == _movement_generation:
+			bumped_into_wall.emit()
 		return false
 	
-	# Convert grid coordinates to the target's world coordinates.
-	var target_position := tiles.to_global(
-		tiles.map_to_local(target_cell)
-	)
-	
-	## Record the previous position.
-	_movement_start_position = global_position
+	# Animate in the parent map's space so fitting or zooming the view never
+	# changes the logical destination during an outstanding move.
+	var target_position: Vector2 = get_parent().to_local(tiles.to_global(tiles.map_to_local(target_cell)))
+	_movement_start_position = position
 	_movement_active = true
 	
 	# Establish Tween.
@@ -79,7 +77,7 @@ func tile_movement(direction: Vector2) -> bool:
 	
 	tween.tween_property(
 		self, 
-		"global_position", 
+		"position",
 		target_position, 
 		movement_delay
 	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -98,7 +96,6 @@ func tile_movement(direction: Vector2) -> bool:
 		if _movement_tween == tween:
 			_movement_tween = null
 	
-		_movement_active = false
 		return false
 	
 	## The robot is now between two squares.
@@ -120,11 +117,10 @@ func tile_movement(direction: Vector2) -> bool:
 
 	# If a Reset or Stop occurs before Tween completes, do not update the position.
 	if ticket != _movement_generation:
-		_movement_active = false
 		return false
 
 	# Ensure the final position falls in the center of the grid.
-	global_position = target_position
+	position = target_position
 	_movement_active = false
 	
 	updated_position.emit(get_cell())
@@ -146,14 +142,16 @@ func cancel_pending_movement() -> void:
 		_movement_tween.kill()
 		
 	if _movement_active:
-		global_position = _movement_start_position
+		position = _movement_start_position
 		
 	_movement_tween = null
 	_movement_active = false
 
 ## Vibrates (left and right) or (back and forth) when hitting a wall.
 func bump(direction: Vector2) -> void:
-	var original_position := global_position
+	var original_position := position
+	_movement_start_position = position
+	_movement_active = true
 	var bump_offset := direction.normalized() * 10.0
 
 	var tween := create_tween()
@@ -161,21 +159,22 @@ func bump(direction: Vector2) -> void:
 
 	tween.tween_property(
 		self,
-		"global_position",
+		"position",
 		original_position + bump_offset,
 		0.06
 	)
 
 	tween.tween_property(
 		self,
-		"global_position",
+		"position",
 		original_position,
 		0.10
 	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
-	await tween.finished
-
+	while tween.is_running():
+		await get_tree().process_frame
 	if _movement_tween == tween:
+		_movement_active = false
 		_movement_tween = null
 
 

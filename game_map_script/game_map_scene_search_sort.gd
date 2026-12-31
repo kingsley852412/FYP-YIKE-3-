@@ -20,6 +20,7 @@ var num_of_targets: int
 var target_coordinates: Array[Vector2] = []
 # for storing array values to be used by player
 var array_values: Array[int] = []
+var _initial_values: Array[int] = []
 # for storing list of coordinate the robot should goto, when it Get/Set an Array Element
 var goto_coordinates: Array[Vector2] = []
 
@@ -46,15 +47,13 @@ func _ready() -> void:
 	
 	robot_api.body = mc_body
 	robot_api.target_body = target_body
-	if robot_api.requires_manual_sort():
-		# Leave time for the reads and swaps in a full sorting run.
-		mc_body.movement_delay = 0.1
+	# Leave time for worst-case scans and sorting within the worker deadline.
+	mc_body.movement_delay = 0.075 if robot_api.requires_manual_sort() else 0.13
 	# Moving to an array element is animation only here; algorithm limits are
 	# enforced by max_array_access / max_array_swap instead.
 	robot_api.max_movement_steps = 1_000_000_000
 	robot_api.set_target_bodies(target_bodies)
 	robot_api.array_get_item.connect(_on_array_get_item)
-	robot_api.array_set_item.connect(_on_array_set_item)
 	robot_api.array_swap_item.connect(_on_array_swap_item)
 	
 	compiler.call_requested.connect(_on_call_requested)
@@ -69,36 +68,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	pass
 	
-## Binds the UI hint label, extends the base hint list with hints specific for level-1,
-## then resets the level.
-##
-## Called by [Level] (the UI scene) immediately after this scene is added
-## to the tree. Must not be called before [method Node.add_child] — the
-## @onready variables ([member mc_body], [member target_body])
-## are null until then.
-##
-## [param hintLabelInput] The Label node owned by the UI that displays hints
-## and status messages. Stored as [member GameMapScene.HintLabel].
-func setup(hintLabelInput: Label) -> void:
-	super.setup(hintLabelInput)
-	
-	hints.append_array(
-		[
-			"click execute button to run your code!",
-			"try clicking hint button to get more hints!",
-			"when you are stuck, hit reset button to reset level progress",
-			"click code reset button resets your codes.",
-		]
-	)
-	
-## Restores the level to its starting state.
-##
-## Places the robot at cell (0, 0) and the target at (5, 4).
-## Called on first entry via [method setup], and every
-## time the player presses the Reset button in the UI.
-##
-## See [method mcBody.snap_to_cell] for the instant-teleport behaviour, which is used here
-## (as opposed to the animated [method mcBody.tile_movement]).
+## Reroll on entry or explicit Reset, and undo any previous swaps on Retry.
 func level_reset() -> void:
 	compiler.cancel()
 	robot_api.stop()
@@ -110,11 +80,16 @@ func level_reset() -> void:
 	
 	robot_api.set_target_bodies(target_bodies)	# this is called to reset "Collected" Boolean record in robot_api 
 
-	_generate_question_answer()
+	if replaying_puzzle:
+		array_values.assign(_initial_values)
+	else:
+		_generate_question_answer()
+		if robot_api.requires_manual_sort() and array_values == robot_api.answer[0]:
+			array_values.reverse()
+		_initial_values = array_values.duplicate()
 	robot_api.ARRAY_VALUES_REFERENCE = array_values
-	if robot_api.requires_manual_sort() and array_values == robot_api.answer[0]:
-		# Every sorting board must require at least one real swap.
-		array_values.reverse()
+	if SceneManager.selected_level == 15:
+		robot_api.setup_walls(robot_api.answer.size())
 	_generate_target_coordinate()		
 	_generate_goto_coordinate()		# set goto_coordinate, now Robot knows which grid to go, when it Get/Set array element	
 
@@ -132,7 +107,7 @@ func level_reset() -> void:
 		var number_tag_label: Label = t.get_node("NumberTag/TextureRect/Label")
 		
 		# change numberTag number
-		number_tag_label.text = str(array_values[i])
+		number_tag_label.text = "?" if SceneManager.selected_level in [11, 12] else str(array_values[i])
 
 	# reset the limit and record of operations used.
 	robot_api.array_access_used = 0
@@ -141,24 +116,6 @@ func level_reset() -> void:
 	HintLabel.text = "Ready. Write Python code and press Submit."
 
 
-## Compiles [param code_text] and performs each resulting action, one instruction at a time.
-##
-## This is a coroutine: it uses await internally on
-## [method mcBody.tile_movement] so each tile move plays out over its
-## animation time. Callers in the UI must await this
-## method if they need to know when execution has finished — otherwise the
-## call returns at the first await and any code after it runs
-## prematurely (e.g. re-enabling buttons mid-run).
-##
-## Behaviour by instruction:
-## - [constant Compiler.ErrorCode.EMPTY_CODE] — writes "empty Code!!!"
-##   to [member GameMapScene.HintLabel].
-## - [constant Compiler.Action.MOVE_UP] / [code]DOWN[/code] /
-##   [code]LEFT[/code] / [code]RIGHT[/code] — moves [member mc_body] one
-##   tile per count, awaiting each step.
-## - Any other value trips an assert (indicates a compiler/level mismatch).
-##
-## [param code_text] The raw text from the UI code editor.
 func execute_code(code_text: String) -> void:
 	if compiler.is_running:
 		return
@@ -176,32 +133,15 @@ func execute_code(code_text: String) -> void:
 func _on_call_requested(method: String, args: Array, request_id: int, ticket: int) -> void:
 	var result: Dictionary = await robot_api.dispatch(method, args)
 	
-	if method == "robot.rescue" and not result.has("error"):
-		if result["rescued"]:
+	if not compiler.is_running or ticket != compiler.generation:
+		return
+	if method == "robot.submit" and not result.has("error"):
+		if result.value:
 			level_completed.emit()
-		elif not result["rescued"]:
-			level_failed.emit("Target not Rescued!")
 		else:
-			assert(false, "unexpected value: non-bool value on result['rescued']")
-			
+			level_failed.emit("Incorrect answer. Check the index or the order of the array.")
 		stop_code()
-		
-	## assuming "rescued" and "collected" would appear in the same level code result
-	elif method == "robot.collect" and not result.has("error"):
-		if not result["collected"]:
-			level_failed.emit("Error!\nBattery not collected!")
-		else:
-			pass #does nothing if fails to collect Battery
-
-		if result["all_collected"]:
-			level_completed.emit()
-			
-	elif method == "robot.submit" and not result.has("error"):
-		if result["value"]:
-			level_completed.emit()
-		else:
-			level_failed.emit("Incorrect Answer!")
-			
+		return
 	elif method == "robot.breakthrough" and not result.has("error"):
 		if result["value"] == true:
 			# --- 1. 成功打破一面墙 ---
@@ -228,31 +168,9 @@ func _on_call_requested(method: String, args: Array, request_id: int, ticket: in
 	compiler.reply(request_id, ticket, result.get("value"), result.get("error", ""))
 
 func _on_array_get_item(index: int) -> void:
-	mc_body.get_array_element()
+	var label: Label = target_bodies[index].get_node("NumberTag/TextureRect/Label")
+	label.text = str(array_values[index])
 
-func _on_array_set_item(index: int, value) -> void:
-	# 1. 断言：确保传进来的是数字 (兼容 JSON 带来的 float)
-	if not typeof(value) in [TYPE_INT, TYPE_FLOAT]:
-		warning_raised.emit("Value must be a number!")
-		return
-	assert(typeof(value) in [TYPE_INT, TYPE_FLOAT], "Value must be a number!")
-	
-	# 2. 断言：如果是浮点数，确保它是个整数（例如 3.0 可以，3.5 不行）
-	if not value == floor(value):
-		warning_raised.emit("Value must be an integer, not a decimal!")
-		return
-	assert(value == floor(value), "Value must be an integer, not a decimal!")
-	
-	# 3. 安全转换
-	value = int(value)		# the value in THIS level is supposed to be INT
-	#=============================================
-	# Actually Setting the Value
-	array_values[index] = value
-
-	# Changing the number on UI, to show the Change	
-	var value_label: Label = target_bodies[index].get_node("NumberTag/TextureRect/Label")
-	value_label.text = str(value)
-	mc_body.set_array_element()
 
 func _on_array_swap_item(index_I: int, index_J: int) -> void:
 	

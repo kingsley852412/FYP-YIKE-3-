@@ -55,7 +55,9 @@ func execute_code(code_text: String) -> void:
 # ==========================================
 
 # Note that this is async (due to await being used)
-func board_place(x: int, y: int) -> Dictionary:
+func board_place(row: int, col: int) -> Dictionary:
+	var x := col
+	var y := row
 	var ticket = _board_generation
 	
 	if x < 0 or x >= NUM_OF_QUEENS or y < 0 or y >= NUM_OF_QUEENS:
@@ -63,7 +65,7 @@ func board_place(x: int, y: int) -> Dictionary:
 	if Vector2i(x, y) in placed_queens:
 		return {"error": "Position already has a Queen!"}
 	if placed_queens.size() >= NUM_OF_QUEENS:
-		return {"error": "Already placed 8 Queens. Cannot place more!"}
+		return {"error": "All %d queens have been placed." % NUM_OF_QUEENS}
 		
 	var new_queen: mcBody = target_body.duplicate()
 	new_queen.visible = true
@@ -86,17 +88,17 @@ func board_place(x: int, y: int) -> Dictionary:
 		sprite.modulate = Color(1, 1, 1)
 	
 	# --- 播放掉落/弹出动画 ---
-	var final_pos = new_queen.tiles.to_global(new_queen.tiles.map_to_local(Vector2i(x, y)))
+	var final_pos := new_queen.tiles.transform * new_queen.tiles.map_to_local(Vector2i(x, y))
 	var start_pos = final_pos + Vector2(0, -100) # 从上方 100 像素掉落
-	new_queen.global_position = start_pos
+	new_queen.position = start_pos
 	
 	var tween = create_tween()
 	tween.set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-	tween.tween_property(new_queen, "global_position", final_pos, 0.15) # 用 0.15 秒快速落下
+	tween.tween_property(new_queen, "position", final_pos, 0.15) # 用 0.15 秒快速落下
 	await tween.finished
 	
 	if ticket != _board_generation:
-		if new_queen:
+		if is_instance_valid(new_queen):
 			new_queen.queue_free() # 被打断了，直接销毁
 		return {"error": "Execution cancelled"}
 	

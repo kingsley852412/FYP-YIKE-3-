@@ -2,7 +2,6 @@ extends RefCounted
 ## Only this adapter knows about Godot nodes. Replies contain JSON-compatible data.
 
 signal array_get_item(index: int)
-signal array_set_item(index: int, value)
 signal array_swap_item(index_I: int, index_J: int)
 
 const DIRECTIONS := {
@@ -68,6 +67,8 @@ func setup_walls(num_walls: int) -> void:
 func begin_run() -> void:
 	stop()
 	steps_used = 0
+	array_access_used = 0
+	array_swap_used = 0
 	_sneak_attempted_this_run = false
 
 
@@ -116,7 +117,7 @@ func dispatch(method: String, args: Array) -> Dictionary:
 			await body.get_tree().create_timer(args[0]).timeout	
 		else:
 			# Bubble sort can read 110 elements in a single 60-second run.
-			var wait_seconds := 0.1 if requires_manual_sort() else 1.0
+			var wait_seconds := 0.08 if requires_manual_sort() else 0.24
 			await body.get_tree().create_timer(wait_seconds).timeout
 		
 		return {"value": true}	
@@ -310,6 +311,10 @@ func _dispatch_robot(method: String, args: Array) -> Dictionary:
 			return _err_arg_count(answer.size(), args.size())
 			
 		# 3. 参数校验通过，执行判定逻辑
+		if SceneManager.selected_level in [11, 12]:
+			var index = args[0]
+			if not (index is int or index is float) or index != floor(index):
+				return {"error": "Submit an integer array index."}
 		var answer_is_correct: bool = _check_answer(args)
 		if requires_manual_sort():
 			# A sorted copy alone cannot complete a board that hasn't been sorted.
@@ -424,60 +429,25 @@ func _dispatch_array(method: String, args: Array) -> Dictionary:
 	#section for "array"
 	
 	if method == "array.__getitem__":
-		var expected_num_of_param = 1
-		if args.size() != expected_num_of_param:
-			return _err_arg_count(args.size(), expected_num_of_param)
-			
-		# 1. check if index is int OR float,
-		# since Json Parsing will parse Interger Index to be float
-		if not (args[0] is int or args[0] is float):
-			return {"error": "index of array can only be int!"}
-			
-		# 2. check if index is a whole number, (can it be turned into INT safely???)
-		if args[0] is float and args[0] != floor(args[0]):
-			return {"error": "index of array can only be an integer!"}
-		
+		if args.size() != 1:
+			return _err_arg_count(1, args.size())
+		if not (args[0] is int or args[0] is float) or args[0] != floor(args[0]):
+			return {"error": "Array indices must be integers."}
+		if args[0] < 0 or args[0] >= ARRAY_VALUES_REFERENCE.size():
+			return {"error": "Array index out of range."}
 		if array_access_used >= max_array_access:
-			return {"error": "Max array Access Exceeded, make ur code more Efficient!"}
-		
-		# 3. covert to index to INT
+			return {"error": "Read limit reached (%d). Try checking fewer elements." % max_array_access}
+		var index := int(args[0])
 		array_access_used += 1
-		var index: int = int(args[0])
-		
-		array_get_item.emit(args[0])
+		array_get_item.emit(index)
 		return {"value": true}
-	
+
 	if method == "array.__setitem__":
-		if requires_manual_sort():
-			return {"error": "Use array.swap(i, j) to change the array."}
-		var expected_num_of_param = 2
-		if args.size() != expected_num_of_param:
-			return _err_arg_count(args.size(), expected_num_of_param)
-			
-		# 1. check if index is int OR float,
-		# since Json Parsing will parse Interger Index to be float
-		if not (args[0] is int or args[0] is float):
-			return {"error": "index of array can only be int!"}
-			
-		# 2. check if index is a whole number, (can it be turned into INT safely???)
-		if args[0] is float and args[0] != floor(args[0]):
-			return {"error": "index of array can only be an integer!"}
-			
-		if array_access_used >= max_array_access:
-			return {"error": "Max array Access Exceeded, make ur code more Efficient!"}
-			
-		# the validation checking is finished
-		# we actually do things now
-		
-		# 3. covert to index to INT
-		array_access_used += 1
-		var index: int = int(args[0])
-		var value = args[1]			# this stores the value to be SET into the array
-		
-		array_set_item.emit(index, value)
-		return {"value": true}
-		
+		return {"error": "Direct assignment is disabled. Use array.swap(i, j) in sorting levels."}
+
 	if method == "array.swap":
+		if not requires_manual_sort():
+			return {"error": "This array is read-only."}
 		var expected_num_of_param = 2
 		if args.size() != expected_num_of_param:
 			return _err_arg_count(args.size(), expected_num_of_param)
@@ -489,7 +459,7 @@ func _dispatch_array(method: String, args: Array) -> Dictionary:
 				return {"error": "Swap index out of range."}
 
 		if array_swap_used >= max_array_swap:
-			return {"error": "Max array SWAP Exceeded, make ur code more Efficient!"}
+			return {"error": "Swap limit reached (%d). Try using fewer swaps." % max_array_swap}
 		
 		var idx1 = int(args[0])
 		var idx2 = int(args[1])

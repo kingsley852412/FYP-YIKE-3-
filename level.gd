@@ -48,6 +48,9 @@ extends Control
 ## The level is added as its child, so the Panel's layout determines where the level appears.
 @onready var panel: Panel = %Panel
 const MAP_PANEL_PADDING := 20.0
+@onready var hint_scroll: ScrollContainer = %HintScroll
+var _board_bounds: Rect2
+var _board_width: float
 
 ## Displays hints and code-error / status messages.
 ## Passed to the level via [method GameMapScene.setup].
@@ -116,56 +119,9 @@ const LEVEL_FAILED_WAIT_TIME: float = 1
 ## To prevent players from pressing Reset repeatedly.
 var reset_transition_running: bool = false
 
-const LEVEL_PATHS := {
-	1: "res://game_map_scenes/game_map_scene_level1.tscn",
-	2: "res://game_map_scenes/game_map_scene_var_arithemetic.tscn",
-	3: "res://game_map_scenes/game_map_scene_if_else.tscn",
-	4: "res://game_map_scenes/game_map_scene_mist_search.tscn",
-	5: "res://game_map_scenes/game_map_scene_minimum_step.tscn",
-	6: "res://game_map_scenes/game_map_scene_exploding_wall.tscn",
-	7: "res://game_map_scenes/game_map_scene_multiple_collection.tscn",
-	8: "res://game_map_scenes/game_map_scene_closest_pillar.tscn",
-	9: "res://game_map_scenes/game_map_scene_charge_tokens.tscn",
-	10: "res://game_map_scenes/game_map_scene_boss_1_sneak.tscn",
-	
-	# 11-14 share same scene, since they are all operating on array
-	11: "res://game_map_scenes/game_map_scene_search_sort.tscn",
-	12: "res://game_map_scenes/game_map_scene_search_sort.tscn",
-	13: "res://game_map_scenes/game_map_scene_search_sort.tscn",
-	14: "res://game_map_scenes/game_map_scene_search_sort.tscn",
-	15: "res://game_map_scenes/game_map_scene_search_sort.tscn",
-
-	16: "res://game_map_scenes/game_map_scene_hanoi_tower.tscn",
-	17: "res://game_map_scenes/game_map_scene_k_queen.tscn",
-	
-	20: "res://game_map_scenes/game_map_scene_maze_exploration.tscn",
-	21: "res://game_map_scenes/game_map_scene_turn_based_pacman.tscn",
-}
-
-const LEVEL_SCRIPT_PATHS: Dictionary = {
-	1: "res://game_map_script/game_map_scene_level_1.gd",
-	2: "res://game_map_script/game_map_scene_var_arithmetic.gd",
-	3: "res://game_map_script/game_map_scene_if_else.gd",
-	4: "res://game_map_script/game_map_scene_mist_search.gd",
-	5: "res://game_map_script/game_map_scene_minimum_step.gd",
-	6: "res://game_map_script/game_map_scene_exploding_wall.gd",
-	7: "res://game_map_script/game_map_scene_multiple_collection.gd",
-	8: "res://game_map_script/game_map_scene_closest_pillar.gd",
-	9: "res://game_map_script/game_map_scene_charge_tokens.gd",
-	10: "res://game_map_script/game_map_scene_boss_1_sneak.gd",
-	
-	11: "res://game_map_script/game_map_scene_linear_search.gd",
-	12: "res://game_map_script/game_map_scene_binary_search.gd",
-	13: "res://game_map_script/game_map_scene_bubble_sort.gd",
-	14: "res://game_map_script/game_map_scene_quick_sort.gd",
-	15: "res://game_map_script/game_map_scene_min_subarray.gd",
-
-	16: "res://game_map_script/game_map_scene_hanoi_tower.gd",
-	17: "res://game_map_script/game_map_scene_k_queen.gd",
-	
-	20: "res://game_map_script/game_map_scene_maze_exploration.gd",
-	21: "res://game_map_script/game_map_scene_turn_based_pacman.gd",
-}
+const Catalog = preload("res://level_catalog.gd")
+var level_number: int
+var _result_id := 0
 
 ## default text in code entry box for each level
 const DEFAULT_CODE_TEXT: Dictionary = {
@@ -337,10 +293,10 @@ robot.rescue()
 	3: """robot.move_right(4)
 
 if robot.target_reached():
-	print("im standing on target")
+    print("im standing on target")
     robot.rescue()
 else:
-	print("im NOT standing on target")
+    print("im NOT standing on target")
 """,
 
 	4: """robot.move_down(3)
@@ -509,7 +465,7 @@ for w in range(num_of_walls):
             current_sum = 0
             current_start = i + 1
 
-	print(f"Wall {w}: Weak point from index {best_start} to {best_end}, Sum: {min_sum}")
+    print(f"Wall {w}: Weak point from index {best_start} to {best_end}, Sum: {min_sum}")
     robot.breakthrough(best_start, best_end)
 """,
 
@@ -769,19 +725,20 @@ The starter includes a state outline. Find a route to the Power Chips, recalcula
 ## [br]3. Call [method GameMapScene.setup] with parameter [member hint_label].
 ## [br]4. Connect the buttons.
 func _ready() -> void:
-	## decides which dialogue cue in the main_dialogue.dialogue to use for this function call
-	var dialogue_resource: DialogueResource = load("res://dialogues/main_dialogue.dialogue")
-	var all_cues: Array = dialogue_resource.cues.keys()
-	var dialogue_cue: String = "level_%d" % SceneManager.selected_level
-	if not dialogue_cue in all_cues:
-		dialogue_cue = "default"
-	
-	DialogueManager.show_dialogue_balloon_scene("res://dialogues/balloon.tscn",load("res://dialogues/main_dialogue.dialogue"), dialogue_cue)
-	
+	level_number = SceneManager.selected_level
+	if not Catalog.LEVELS.has(level_number):
+		SceneManager.goto_level_select.call_deferred()
+		return
+
+	var dialogue: DialogueResource = load("res://dialogues/main_dialogue.dialogue")
+	var cue := "level_%d" % level_number
+	if dialogue.cues.has(cue):
+		DialogueManager.show_dialogue_balloon_scene("res://dialogues/balloon.tscn", dialogue, cue)
+
 	_create_reset_clouds()
 	cloud_transition.hide()
 	
-	var current_level: int = SceneManager.selected_level
+	var current_level := level_number
 	
 	title_label.text = "Level %d%s" % [current_level, " [debug]" if SceneManager.debug_mode else ""]
 
@@ -792,22 +749,24 @@ func _ready() -> void:
 		mission_drawer.visible = true
 		mission_drawer.set_mission(str(mission.get("title", "")), str(mission.get("body", "")))
 	
-	# make an instance of level1 gameMapScene, set its script, 
-	# so that it knows its a gameMapScene class, otherwise casting as gameMapScene will FAIL
-	var scene_path = LEVEL_PATHS.get(current_level, "")
-	var script_path = LEVEL_SCRIPT_PATHS.get(current_level, "")
-		
-	assert(scene_path != "", ".tscn not found in LEVEL_PATH")
-	assert(script_path != "", ".gd not found in LEVEL_SCRIPT_PATH")
-	
-	var inst : Node = load(scene_path).instantiate()
-	inst.set_script(load(script_path))
-	
+	var entry: Dictionary = Catalog.LEVELS[current_level]
+	var scene := load(entry.scene) as PackedScene
+	var logic := load(entry.script) as Script
+	if scene == null or logic == null or not logic.can_instantiate():
+		push_error("Could not load level %d." % current_level)
+		SceneManager.goto_level_select.call_deferred()
+		return
+	var inst := scene.instantiate()
+	inst.set_script(logic)
+
 	# set up the GameMapScene node
 	game_map_scene = inst as GameMapScene
 	panel.add_child(game_map_scene)
 	
 	game_map_scene.setup(hint_label)
+	_board_bounds = game_map_scene.play_area()
+	# Reserve the default floating windows' space without moving them on resize.
+	_board_width = minf(code_window.position.x, output_window.position.x)
 	
 	# Waiting for the Container to calculate the actual size of the Panel.
 	await get_tree().process_frame
@@ -829,22 +788,8 @@ func _ready() -> void:
 	# initializing code input box to default text content
 	reset_code_input(current_level)
 
-	## Submit handler.
-	## Resets the level, runs the player's code, and locks Submit + Reset for
-	## the full duration of execution (including all awaited movement steps).
-	## [code]await[/code] is required: [method GameMapScene.execute_code] is a
-	## coroutine and returns at its first internal [code]await[/code].
-	##
-	## without await, while game_map_scene.execute_code(code_text_edit.text) is awaiting, the buttons will be enabled too soon (unintended
-	submit_button.pressed.connect(
-		func():
-			mission_drawer.close()
-			game_map_scene.level_reset()
-			output_text.text = ""
-			code_text_edit.deselect()
-			game_map_scene.execute_code(code_text_edit.text)
-	)
-	
+	submit_button.pressed.connect(_submit_code)
+
 	## Reset handler. Restores the level to its start state.
 	reset_button.pressed.connect(
 		_play_reset_transition
@@ -855,8 +800,9 @@ func _ready() -> void:
 	)
 	
 	## Hint handler. Cycles the level's hint list and shows the next hint entry.
-	hint_button.pressed.connect(
-		game_map_scene.refresh_hint
+	hint_button.pressed.connect(func():
+		game_map_scene.refresh_hint()
+		hint_scroll.scroll_vertical = 0
 	)
 	
 	toggle_code_button.pressed.connect(_on_toggle_code_button_pressed)
@@ -864,25 +810,20 @@ func _ready() -> void:
 	toggle_output_button.pressed.connect(_on_toggle_output_button_pressed)
 	toggle_all_button.pressed.connect(_on_toggle_all_button_pressed)
 	
-	exit_button.pressed.connect(SceneManager.goto_level_select)
+	exit_button.pressed.connect(_leave_level)
 	
 	confirm_modal.confirmed.connect(_on_confirmation_modal_confirmed)
 	retry_modal.confirmed.connect(_on_retry_modal_confirmed)
 	
-	# record initial GameMapScene scaling/position, for Resetting
-	await get_tree().process_frame
-	if game_map_scene:
-		initial_map_position = game_map_scene.position
-		initial_map_scale = game_map_scene.scale
-	
-# Called every frame. 'delta' is the elapsed time since the previous frame.
+
+
 func _process(delta: float) -> void:
 	# 1. GameMapScene position/size reseting Tween, ignore player input
-	if is_resetting_camera:
+	if is_resetting_camera or not is_instance_valid(game_map_scene):
 		return
 		
 	# 2. if player is writing Codes, ignore player input
-	if code_text_edit.has_focus():
+	if code_text_edit.has_focus() or confirm_modal.visible or retry_modal.visible:
 		return
 		
 	# 3. get Panel's centre point, GameMapScene size change is with-respect-to Panel Center
@@ -1055,6 +996,7 @@ func _play_reset_transition() -> void:
 		return
 	
 	reset_transition_running = true
+	_clear_result()
 	
 	game_map_scene.stop_code()
 	
@@ -1108,6 +1050,9 @@ func _play_reset_transition() -> void:
 	
 	# Reset when the small cloud cluster fully covers the map.
 	game_map_scene.level_reset()
+	output_text.text = ""
+	hint_window.hide()
+	game_map_scene.current_hint_index = -1
 	
 	await get_tree().process_frame
 	await get_tree().create_timer(CLOUD_COVER_HOLD_TIME).timeout
@@ -1147,81 +1092,23 @@ func _on_execution_state_changed(running: bool) -> void:
 	stop_button.disabled = not running
 	code_text_edit.editable = not running
 
-## Automatically scales and centers the map inside the left Panel.
+## Keep the original map position when it already fits. Larger maps and maps
+## with a negative fog border must fit to the left of the floating editor.
 func _fit_game_map_to_panel() -> void:
-	if not is_instance_valid(game_map_scene):
+	if not is_instance_valid(game_map_scene) or not _board_bounds.has_area():
 		return
-	
-	var fog_layer := game_map_scene.get_node_or_null(
-		"FogTileMapLayer"
-	) as TileMapLayer
-	
-	if fog_layer == null:
+	var area := Rect2(Vector2.ZERO, Vector2(minf(panel.size.x, _board_width), panel.size.y))
+	if not area.has_area():
 		return
-	
-	if fog_layer.tile_set == null:
-		return
-	
-	var used_rect: Rect2i = fog_layer.get_used_rect()
-	
-	if used_rect.size == Vector2i.ZERO:
-		return
-	
-	# Fog refers to the top left and bottom right corner squares.
-	var first_cell: Vector2i = used_rect.position
-	var last_cell: Vector2i = (
-		used_rect.position
-		+ used_rect.size
-		- Vector2i.ONE
-	)
-	
-	var half_tile_size := (
-		Vector2(fog_layer.tile_set.tile_size) * 0.5
-	)
-	
-	# Take the center of the first and last squares.
-	var first_cell_center := fog_layer.map_to_local(first_cell)
-	var last_cell_center := fog_layer.map_to_local(last_cell)
-	
-	# Convert the coordinates within the TileMapLayer to the coordinates of the level Root.
-	var map_top_left := fog_layer.transform * (
-		first_cell_center - half_tile_size
-	)
-	
-	var map_bottom_right := fog_layer.transform * (
-		last_cell_center + half_tile_size
-	)
-	
-	var map_size := map_bottom_right - map_top_left
-	
-	# The usable space within the panel retains padding on all four sides.
-	var available_size := panel.size - Vector2(
-		MAP_PANEL_PADDING * 2.0,
-		MAP_PANEL_PADDING * 2.0
-	)
-	
-	if available_size.x <= 0.0 or available_size.y <= 0.0:
-		return
-	
-	# Both horizontal and vertical scaling are calculated, and the smaller one is used.
-	var fit_scale := minf(
-		available_size.x / map_size.x,
-		available_size.y / map_size.y
-	)
-	
-	# Instead of enlarging smaller maps, shrink them only when they can't fit in the space.
-	fit_scale = min(fit_scale, 1.0)
-	
-	game_map_scene.scale = Vector2.ONE * fit_scale
-	
-	# The actual size after scaling.
-	var scaled_map_size := map_size * fit_scale
-	
-	# It centers the data and compensates for cases where Fog starts from negative coordinates.
-	game_map_scene.position = (
-		(panel.size - scaled_map_size) * 0.5
-		- map_top_left * fit_scale
-	)
+	initial_map_scale = Vector2.ONE
+	initial_map_position = Vector2.ZERO
+	if not area.encloses(_board_bounds):
+		var available := area.size - Vector2.ONE * MAP_PANEL_PADDING * 2.0
+		var ratio := available / _board_bounds.size
+		initial_map_scale = Vector2.ONE * clampf(minf(ratio.x, ratio.y), 0.01, 1.0)
+		initial_map_position = (area.get_center() - _board_bounds.get_center() * initial_map_scale).round()
+	game_map_scene.scale = initial_map_scale
+	game_map_scene.position = initial_map_position
 
 
 func _on_code_output(text: String) -> void:
@@ -1236,21 +1123,56 @@ func _on_code_error(line: int) -> void:
 
 
 func _show_hint_window() -> void:
+	hint_scroll.scroll_vertical = 0
 	hint_window.show()
 	hint_window.move_to_front()
 
 
+func _leave_level() -> void:
+	_clear_result()
+	game_map_scene.stop_code()
+	SceneManager.goto_level_select()
+
+
+func _submit_code() -> void:
+	if reset_transition_running or game_map_scene.compiler.is_running or SceneManager.is_transitioning:
+		return
+	_clear_result()
+	mission_drawer.close()
+	hint_window.hide()
+	game_map_scene.restart_attempt()
+	output_text.text = ""
+	code_text_edit.deselect()
+	game_map_scene.execute_code(code_text_edit.text)
+
+
+func _clear_result() -> void:
+	_result_id += 1
+	confirm_modal.hide()
+	retry_modal.hide()
+
+
 func _on_level_completed() -> void:
+	var result := _result_id
 	await get_tree().create_timer(LEVEL_COMPLETED_WAIT_TIME).timeout
-	_hide_all_windows()
+	if result != _result_id or not is_inside_tree():
+		return
+	if Catalog.next_after(level_number) == 0:
+		confirm_modal.set_up("Target Achieved", "You finished the last level!", "Level Select", "Cancel")
+	confirm_modal.move_to_front()
 	confirm_modal.show()
-	
+
+
 func _on_level_failed(fail_message: String) -> void:
 	game_map_scene.show_damaged_robot()
+	var result := _result_id
 	await get_tree().create_timer(LEVEL_FAILED_WAIT_TIME).timeout
+	if result != _result_id or not is_inside_tree():
+		return
 	retry_modal.set_message_text(fail_message)
-	_hide_all_windows()
+	retry_modal.move_to_front()
 	retry_modal.show()
+
 
 func reset_code_input(selected_level: int) -> void:
 	# In debug mode load the answer code; otherwise load the player starter code.
@@ -1260,16 +1182,31 @@ func reset_code_input(selected_level: int) -> void:
 	else:
 		default_code = DEFAULT_CODE_TEXT.get(selected_level, "#Default Code not defined Yet!")
 	
-	code_text_edit.text = default_code
+	code_text_edit.text = default_code.replace("\r\n", "\n")
 
 func _on_confirmation_modal_confirmed(is_confirmed: bool) -> void:
-	if is_confirmed:
-		SceneManager.goto_level(SceneManager.selected_level + 1)
-	else:
+	if not is_confirmed:
 		confirm_modal.hide()
+		code_window.show()
+		code_text_edit.grab_focus()
+		return
+	var next := Catalog.next_after(level_number)
+	if next == 0:
+		_leave_level()
+	else:
+		_clear_result()
+		SceneManager.goto_level(next)
+
 
 func _on_retry_modal_confirmed() -> void:
-	retry_modal.hide()
+	_clear_result()
+	game_map_scene.restart_attempt()
+	code_window.show()
+	output_window.show()
+	hint_window.hide()
+	output_text.text = ""
+	code_text_edit.grab_focus()
+
 
 func _on_submit_button_pressed() -> void:
 	AudioManager.play_click()
@@ -1289,8 +1226,8 @@ func _on_exit_button_pressed() -> void:
 ## or other possible warnings in future levels
 ## e.g. failed boss fights/ caught by enemies/ etc.
 func _on_warning_raised(message: String) -> void:
-	_show_hint_window()
 	hint_label.text = message
+	_show_hint_window()
 
 
 func _on_reset_code_button_pressed() -> void:
@@ -1310,7 +1247,7 @@ func _on_toggle_code_button_pressed() -> void:
 func _on_toggle_hint_button_pressed() -> void:
 	hint_window.visible = not hint_window.visible
 	if hint_window.visible:
-		hint_window.move_to_front()
+		_show_hint_window()
 
 func _on_toggle_output_button_pressed() -> void:
 	output_window.visible = not output_window.visible

@@ -169,91 +169,22 @@ class Robot:
         return self._channel.call("robot.exit_unlocked", [])
 
 
-class CustomList(list):
-    def __init__(self, iterable=(), *, channel, positions):
-        super().__init__(iterable)   # populate with items
+class GameArray:
+    """Only values read through the live board are visible to player code."""
+
+    __slots__ = ("_items", "_channel", "_robot", "_positions")
+
+    def __init__(self, values, *, channel, positions):
+        self._items = list(values)
         self._channel = channel
         self._robot = Robot(channel)
-
-        self.start_row = 0
-        self.row_margin = 1
-        self.board_width = 11
-
-        # This will be initialized with data from Godot Script
-        self.positions = positions     # list of coordinates robot Goes to, when It Get/Set an array item
-
-
-    def _get_position(self, index):
-        # to know which grid the robot should Goto when it Get/Set Array items,
-        # it recieves the list of coordinate from Godot GameMapScene Script,
-        # then look up the list and return the Coordinate.
-        if index < 0:
-            index += len(self)  # support Negative Index in array, by Players
-        if index < len(self.positions):
-            return self.positions[index]
-        
-        raise LookupError("CustomList._get_position() error!")
-
-    def swap(self, index_I, index_J):
-        if type(index_I) is not int or type(index_J) is not int:
-            raise TypeError("swap indices must be integers")
-            
-        # 1. 通知 Godot 播放交换动画，并真正修改 Godot 里的 array_values
-        self._channel.call("array.swap", [index_I, index_J])
-        
-        # 2. 同步 Python 内存中的底层数据（不触发额外的 __getitem__ 和 __setitem__）
-        # 使用 list.__getitem__ 和 list.__setitem__ 直接操作底层 C 数组
-        val_i = list.__getitem__(self, index_I)
-        val_j = list.__getitem__(self, index_J)
-        list.__setitem__(self, index_I, val_j)
-        list.__setitem__(self, index_J, val_i)
-
-    def __getitem__(self, index):
-        if isinstance(index, slice):
-            raise TypeError("Slice is not allowed! Please use array[i] with a single integer.")
-
-        print(f"[read] index={index}")
-
-        position = self._get_position(index)
-        
-        self._robot.goto(position)
-        self._channel.call("array.__getitem__", [index])
-        self._channel.call("_wait", [])
-        
-        value = super().__getitem__(index)
-        # You can transform the value here, e.g. type coercion
-        return value
-
-    def __setitem__(self, index, value):
-        ## player should now use .swap in sorting levels Instead
-        raise SyntaxError("Use array.swap(i, j) instead!")
-
-        print(f"[write] index={index} value={value!r}")
-        position = self._get_position(index)
-        self._robot.goto(position)
-        
-        # Validation
-        # ONLY int/floats are allowed to be in CustomList
-        if not isinstance(value, int) and not isinstance(value, float):
-            raise TypeError(f"Only ints/floats allowed, got {type(value).__name__}")
-
-        self._channel.call("array.__setitem__", [index, value])
-        super().__setitem__(index, value)
-
-
-class SortingArray:
-    """Expose only counted reads and swaps, without inheriting list operations."""
-
-    __slots__ = ("_items",)
-
-    def __init__(self, items):
-        self._items = items
+        self._positions = positions
 
     def __len__(self):
         return len(self._items)
 
     def __repr__(self):
-        # Printing reveals the values, so it follows the same counted read path.
+        # Iteration, copying and printing must pay the same read cost as indexing.
         return repr(list(self))
 
     def _index(self, index):
@@ -264,7 +195,22 @@ class SortingArray:
         return index if index >= 0 else len(self) + index
 
     def __getitem__(self, index):
-        return self._items[self._index(index)]
+        index = self._index(index)
+        self._robot.goto(self._positions[index])
+        self._channel.call("array.__getitem__", [index])
+        self._channel.call("_wait", [])
+        return self._items[index]
+
+    def index(self, value, start=0, stop=sys.maxsize, /):
+        # Preserve list.index semantics without exposing uncounted board values.
+        for i in range(*slice(start, stop).indices(len(self))):
+            if self[i] == value:
+                return i
+        raise ValueError(f"{value!r} is not in array")
+
+
+class SortingArray(GameArray):
+    __slots__ = ()
 
     def __setitem__(self, index, value):
         raise TypeError("Use array.swap(i, j) to change the array.")
@@ -272,7 +218,8 @@ class SortingArray:
     def swap(self, i, j):
         i, j = self._index(i), self._index(j)
         if i != j:
-            self._items.swap(i, j)
+            self._channel.call("array.swap", [i, j])
+            self._items[i], self._items[j] = self._items[j], self._items[i]
 
 
 class Tower:
@@ -291,10 +238,10 @@ class Board:
     def __init__(self, channel):
         self._channel = channel
 
-    def place(self, x, y):
-        if type(x) is not int or type(y) is not int:
-            raise TypeError("x and y must be integers")
-        return self._channel.call("board.place", [x, y])
+    def place(self, row, col):
+        if type(row) is not int or type(col) is not int:
+            raise TypeError("row and col must be integers")
+        return self._channel.call("board.place", [row, col])
 
     def revert(self):
         return self._channel.call("board.revert", [])
@@ -378,17 +325,16 @@ def execute(source, channel, max_steps=100000, max_output=16000, init_data = Non
     manual_sort = init_data.get("_manual_sort", False)
     game_array = None
     if "array" in init_data:
-        game_array = CustomList(init_data["array"], channel=channel,
+        array_type = SortingArray if manual_sort else GameArray
+        game_array = array_type(init_data["array"], channel=channel,
                                 positions=init_data["_goto_coordinates"])
-        if manual_sort:
-            game_array = SortingArray(game_array)
     namespace = {
         "__builtins__": allowed,
         "__name__": "__player__",
         "robot": Robot(channel, sort_array=game_array if manual_sort else None),
     }
     for key, value in init_data.items():
-        if key in ("_goto_coordinates", "_manual_sort"):
+        if key.startswith("_"):
             continue
         if key == "array":
             value = game_array

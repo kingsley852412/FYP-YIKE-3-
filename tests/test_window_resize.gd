@@ -30,6 +30,8 @@ func reset_window(window, original_position: Vector2, original_size: Vector2) ->
 func _run() -> void:
 	level = load("res://level.tscn").instantiate()
 	root.add_child(level)
+	# Godot arranges the controls in a hidden window only once it is shown.
+	level.hint_window.show()
 	await process_frame
 	await process_frame
 	await process_frame

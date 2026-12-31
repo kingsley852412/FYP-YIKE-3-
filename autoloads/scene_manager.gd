@@ -8,6 +8,8 @@ var selected_level: int = 1
 ## When true, levels load the full answer code and show a [debug] marker.
 var debug_mode: bool = false
 
+const Catalog = preload("res://level_catalog.gd")
+
 # ==========================================
 # Variables for Scene Transition Animation
 # ==========================================
@@ -98,10 +100,12 @@ func _goto(path: String) -> void:
 
 	# Switching the Scene for Real
 	var err: int = get_tree().change_scene_to_file(path)
-	assert(err == OK, "SceneManager.goto: failed to change scene to '%s' (error %d)" % [path, err])
-	
-	# wait until current scene code all ended to switch to new scene, avoid error
-	await get_tree().process_frame
+	if err != OK:
+		push_error("Could not change scene to %s (%d)" % [path, err])
+		transition_layer.hide()
+		is_transitioning = false
+		return
+	await get_tree().scene_changed
 	
 	# 4. 播放开门动画
 	var open_tween := create_tween()
@@ -120,6 +124,8 @@ func _goto(path: String) -> void:
 	scene_changed.emit()
 
 func goto_level(level_number: int) -> void:
+	if is_transitioning or not Catalog.LEVELS.has(level_number):
+		return
 	selected_level = level_number
 	_goto("res://level.tscn")
 

@@ -147,7 +147,7 @@ func apply_dialogue_line() -> void:
 
 	## added for FYP:
 	## this decides which potrait image to use in the dialogue box
-	var character_folder: String = dialogue_line.character
+	var character_folder: String = dialogue_line.character.to_lower()
 	var mood: String = dialogue_line.get_tag_value(\"mood\")
 	if not mood: 	# if mood is NOT specified, default to \"normal\"
 		mood = \"normal\"

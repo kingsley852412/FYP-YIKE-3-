@@ -211,6 +211,17 @@ assert robot.submit(arrange(array))
         reads = [e["args"] for e in events if e.get("method") == "array.__getitem__"]
         self.assertEqual(reads, [[0], [1], [2]])
 
+    def test_search_array_counts_reads_even_for_builtins(self):
+        for op in ("list(array)", "tuple(array)", "[x for x in array]", "print(array)", "array.index(2)"):
+            with self.subTest(op=op):
+                events = run_program(op, init_data=ARRAY_DATA)
+                self.assertEqual(events[-1]["type"], "done")
+                reads = [e["args"] for e in events if e.get("method") == "array.__getitem__"]
+                self.assertEqual(reads, [[0], [1], [2]])
+        events = run_program("assert array.index(1, -2) == 1", init_data=ARRAY_DATA)
+        self.assertEqual(events[-1]["type"], "done")
+        self.assertEqual([e["args"] for e in events if e.get("method") == "array.__getitem__"], [[1]])
+
     def test_list_sort_remains_available_outside_sorting_levels(self):
         events = run_program("values = [2, 1]\nvalues.sort()\nassert values == [1, 2]")
         self.assertEqual(events[-1]["type"], "done")

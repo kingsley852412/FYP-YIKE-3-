@@ -23,6 +23,10 @@ var minimum_coins: int = 0
 var status_message: String = "PAYING"
 
 
+func play_area() -> Rect2:
+	return $PaymentReadout.get_rect()
+
+
 func _ready() -> void:
 	super._ready()
 	compiler.call_requested.connect(_on_call_requested)
@@ -50,7 +54,8 @@ func level_reset() -> void:
 	compiler.cancel()
 	robot_api.stop()
 
-	target_amount = randi_range(MIN_TARGET, MAX_TARGET)
+	if not replaying_puzzle:
+		target_amount = randi_range(MIN_TARGET, MAX_TARGET)
 	paid_amount = 0
 	coins_used = 0
 	inserted_coins.clear()

@@ -265,6 +265,7 @@ offset_top = 484.9595
 offset_right = 1055.895
 offset_bottom = 626.9376
 script = ExtResource("2_f2txt")
+min_size = Vector2(300, 140)
 title_bar = NodePath("CodeWindowPanelContainer/VBoxContainer/HBoxContainer/TitleBar")
 resize_handle = NodePath("ResizeHandle")
 top_left_resize_handle = NodePath("TopLeftResizeHandle")
@@ -350,7 +351,7 @@ unique_name_in_owner = true
 visible = false
 anchors_preset = 0
 offset_left = 15.099106
-offset_top = 534.2301
+offset_top = 487.2301
 offset_right = 227.0991
 offset_bottom = 631.2301
 script = ExtResource("2_f2txt")
@@ -394,20 +395,26 @@ text = "Hints Window"
 layout_mode = 2
 text = "   X   "
 
-[node name="HintLabel" type="Label" parent="HintWindow/CodeWindowPanelContainer/VBoxContainer" unique_id=574947689]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(100, 60)
+[node name="HintRow" type="HBoxContainer" parent="HintWindow/CodeWindowPanelContainer/VBoxContainer"]
 layout_mode = 2
 size_flags_vertical = 3
-size_flags_stretch_ratio = 0.0
-theme_override_styles/normal = SubResource("StyleBoxFlat_u52ul")
-text = "Hi, im hint label"
-autowrap_mode = 3
 
-[node name="HintButton" type="Button" parent="HintWindow/CodeWindowPanelContainer" unique_id=653851468]
+[node name="HintScroll" type="ScrollContainer" parent="HintWindow/CodeWindowPanelContainer/VBoxContainer/HintRow"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 10
+size_flags_horizontal = 3
+horizontal_scroll_mode = 0
+
+[node name="HintLabel" type="Label" parent="HintWindow/CodeWindowPanelContainer/VBoxContainer/HintRow/HintScroll" unique_id=574947689]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/normal = SubResource("StyleBoxFlat_u52ul")
+autowrap_mode = 3
+
+[node name="HintButton" type="Button" parent="HintWindow/CodeWindowPanelContainer/VBoxContainer/HintRow" unique_id=653851468]
+unique_name_in_owner = true
+layout_mode = 2
 size_flags_vertical = 8
 text = "Hint"
 

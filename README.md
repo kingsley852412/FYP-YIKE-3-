@@ -8,6 +8,18 @@ submission runs in a fresh CPython worker process; players do not need any
 third-party package. Imports are rejected. Calling the built-in `sorted()`
 raises a `RuntimeError` with a hint about manual sorting.
 
+## Playing the campaign
+
+The level picker and Next Level share the mission IDs in `level_catalog.gd`.
+The playable sequence is 1–17, 20, 21. After 21 the player returns to Hard.
+To add a level, register its scene and script in the catalog and add its
+mission and starter to `level.gd`. Leave unreleased IDs out of the catalog.
+
+Submit and Retry restart the displayed puzzle and keep the player's source.
+Reset rerolls randomized puzzles. Reset Code restores the provided starter.
+The maze always runs the code visible in the editor. On levels 11 and 12,
+copying, printing and searching the array count towards the read limit.
+
 ## Player code editor
 
 The code entry box uses `CodeEdit` with Python syntax highlighting, a monospace
@@ -20,6 +32,7 @@ level's example; editing remains disabled while player code is running.
 To verify editing behavior and the Python integration:
 
 ```text
+godot --headless --path . --script tests/test_campaign.gd
 godot --headless --path . --script tests/test_player_code_edit.gd
 godot --headless --path . --script tests/test_sorting_levels.gd
 python -m unittest discover -s tests -p test_python_worker.py
@@ -39,8 +52,8 @@ board and submitted values both match the answer after reads and swaps.
 for i in range(5):
     robot.move_right()
 robot.move_down(4)
-robot.rescue()
 print(robot.position)
+robot.rescue()
 ```
 
 `robot.move_up/down/left/right(steps=1)` returns whether the requested movement

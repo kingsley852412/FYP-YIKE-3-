@@ -128,7 +128,7 @@ func _run() -> void:
 				await run_code("print(1)")
 				await create_timer(1.2).timeout
 				check(not level.confirm_modal.visible, "old delayed result ignored")
-			3, 15:
+			3, 16:
 				await run_code(level.DEBUG_CODE_TEXT[number])
 				check(wins == 1, "reference code has valid indentation")
 			4:

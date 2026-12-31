@@ -89,7 +89,7 @@ func level_reset() -> void:
 			array_values.reverse()
 		_initial_values = array_values.duplicate()
 	robot_api.ARRAY_VALUES_REFERENCE = array_values
-	if SceneManager.selected_level == 15:
+	if SceneManager.selected_level == 16:
 		robot_api.setup_walls(robot_api.answer.size())
 	_generate_target_coordinate()		
 	_generate_goto_coordinate()		# set goto_coordinate, now Robot knows which grid to go, when it Get/Set array element	
@@ -108,7 +108,7 @@ func level_reset() -> void:
 		var number_tag_label: Label = t.get_node("NumberTag/TextureRect/Label")
 		
 		# change numberTag number
-		number_tag_label.text = "?" if SceneManager.selected_level in [11, 12] else str(array_values[i])
+		number_tag_label.text = "?" if SceneManager.selected_level in [11, 13] else str(array_values[i])
 
 	# reset the limit and record of operations used.
 	robot_api.array_access_used = 0

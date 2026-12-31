@@ -47,6 +47,7 @@ func setup(hintLabelInput: Label) -> void:
 	
 	hints.append_array(
 		[
+			"The target is somewhere in the bottom-right 3x3 area (x = 4..6, y = 2..4).",
 			"Try using robot.target_reached() to detect target",
 			"try go through every possible grid!",
 		]
@@ -70,8 +71,8 @@ func level_reset() -> void:
 	mc_animated_sprite.play("default")
 	
 	if not replaying_puzzle:
-		var random_x: int = randi_range(5, 6)
-		var random_y: int = randi_range(3, 4)
+		var random_x: int = randi_range(4, 6)
+		var random_y: int = randi_range(2, 4)
 		target_body.snap_to_cell(Vector2i(random_x, random_y))
 
 	HintLabel.text = "Ready. Write Python code and press Submit."

@@ -222,10 +222,16 @@ assert robot.submit(arrange(array))
         self.assertEqual(events[-1]["type"], "done")
         self.assertEqual([e["args"] for e in events if e.get("method") == "array.__getitem__"], [[1]])
 
-    def test_list_sort_remains_available_outside_sorting_levels(self):
-        events = run_program("values = [2, 1]\nvalues.sort()\nassert values == [1, 2]")
+    def test_sorting_builtins_work_outside_manual_sorting_levels(self):
+        events = run_program("""
+values = [2, 1]
+values.sort()
+assert values == [1, 2]
+assert sorted(values, reverse=True) == [2, 1]
+""")
         self.assertEqual(events[-1]["type"], "done")
-        self.assertEqual(run_program("sorted([2, 1])")[-1]["name"], "RuntimeError")
+        events = run_program("assert sorted(array) == [1, 2, 3]", init_data=ARRAY_DATA)
+        self.assertEqual(events[-1]["type"], "done")
 
     def test_invalid_api_arguments_and_names(self):
         for expression in ("robot.move_right(-1)", "robot.move_right(True)",
@@ -259,6 +265,113 @@ assert robot.submit(arrange(array))
         self.assertEqual([event["text"] for event in events if event["type"] == "output"],
                          ["(2, 1)\n"])
 
+    def test_custom_list_sort_is_blocked(self):
+        init_data = {
+            "array": [3, 1, 2],
+            "_goto_coordinates": [[0, 0], [0, 1], [0, 2]],
+        }
+        for source in ("array.sort()", "array.sort(reverse=True)"):
+            with self.subTest(source=source):
+                events = run_program(source, init_data=init_data)
+                error = events[-1]
+                self.assertEqual(error["type"], "error")
+                self.assertEqual(error["name"], "RuntimeError")
+                self.assertEqual(error["line"], 1)
+                self.assertIn("Use array.swap(i, j)", error["message"])
+
+    def test_custom_min_heap_operations(self):
+        init_data = {"power_cells": [5, 1, 3, 1]}
+        events = run_program("""
+assert len(power_heap) == 4
+assert power_heap.pop() == 1
+assert power_heap.pop() == 1
+power_heap.push(2)
+power_heap.push(4)
+assert len(power_heap) == 4
+assert power_heap.pop() == 2
+assert power_heap.pop() == 3
+assert power_heap.pop() == 4
+assert power_heap.pop() == 5
+assert len(power_heap) == 0
+print("ok")
+""", init_data=init_data)
+        self.assertEqual(events[-1]["type"], "done")
+        self.assertEqual([event["text"] for event in events if event["type"] == "output"], ["ok\n"])
+
+    def test_custom_min_heap_guards_and_raw_list_is_hidden(self):
+        init_data = {"power_cells": [2, 1]}
+        for source, name in (
+            ("power_heap.pop()\npower_heap.pop()\npower_heap.pop()", "IndexError"),
+            ("power_heap.push(0)", "ValueError"),
+            ("power_heap.push(-1)", "ValueError"),
+            ("power_heap.push(1.5)", "TypeError"),
+            ("power_heap.push(True)", "TypeError"),
+        ):
+            with self.subTest(source=source):
+                error = run_program(source, init_data=init_data)[-1]
+                self.assertEqual(error["type"], "error")
+                self.assertEqual(error["name"], name)
+        raw_list_error = run_program("print(power_cells)", init_data=init_data)[-1]
+        self.assertEqual((raw_list_error["type"], raw_list_error["name"]), ("error", "NameError"))
+
+    def test_custom_queue_fifo_operations(self):
+        events = run_program("""
+assert len(q) == 0
+q.enqueue(1)
+q.enqueue((2, 3))
+q.enqueue("last")
+assert len(q) == 3
+assert q.front() == 1
+assert q.dequeue() == 1
+assert q.front() == (2, 3)
+assert q.dequeue() == (2, 3)
+assert q.dequeue() == "last"
+assert len(q) == 0
+print("ok")
+""", init_data={"grid": [[1, 2, 0]]})
+        self.assertEqual(events[-1]["type"], "done")
+        self.assertEqual([event["text"] for event in events if event["type"] == "output"], ["ok\n"])
+
+    def test_custom_queue_guards_and_constructor_is_hidden(self):
+        init_data = {"grid": [[1]]}
+        for source, message in (
+            ("q.dequeue()", "empty queue"),
+            ("q.front()", "empty queue"),
+        ):
+            with self.subTest(source=source):
+                error = run_program(source, init_data=init_data)[-1]
+                self.assertEqual((error["type"], error["name"]), ("error", "IndexError"))
+                self.assertIn(message, error["message"])
+        constructor_error = run_program("CustomQueue()", init_data=init_data)[-1]
+        self.assertEqual((constructor_error["type"], constructor_error["name"]),
+                         ("error", "NameError"))
+
+    def test_l2_distance_helper_values_for_knn(self):
+        events = run_program("""
+query = {"x": 0.5, "y": -1.5}
+sample = {"x": 3.5, "y": 1.5}
+assert l2_distance({"x": 0, "y": 0}, {"x": 3, "y": 4}) == 5.0
+assert l2_distance({"x": -2, "y": 7}, {"x": 1, "y": 3}) == 5.0
+assert l2_distance(query, query) == 0.0
+assert abs(l2_distance(query, sample) - 4.242640687119285) < 1e-12
+assert l2_distance(query, sample) == l2_distance(sample, query)
+assert query == {"x": 0.5, "y": -1.5} and sample == {"x": 3.5, "y": 1.5}
+print("ok")
+""", init_data={"_enable_l2_distance": True})
+        self.assertEqual(events[-1]["type"], "done")
+        self.assertEqual([event["type"] for event in events], ["output", "done"])
+        self.assertEqual(events[0]["text"], "ok\n")
+
+    def test_l2_distance_helper_is_level_scoped(self):
+        expression = "l2_distance({'x': 0, 'y': 0}, {'x': 3, 'y': 4})"
+        for init_data in (None, {}, {"_enable_l2_distance": False}):
+            with self.subTest(init_data=init_data):
+                error = run_program(expression, init_data=init_data)[-1]
+                self.assertEqual((error["type"], error["name"]), ("error", "NameError"))
+        flag_error = run_program("print(_enable_l2_distance)",
+                                 init_data={"_enable_l2_distance": True})[-1]
+        self.assertEqual((flag_error["type"], flag_error["name"]), ("error", "NameError"))
+
     def test_worker_waits_for_action_acknowledgement(self):
         with session("robot.move_right()\nprint('after')") as (receive, send, connection):
             call = receive()
@@ -267,6 +380,16 @@ assert robot.submit(arrange(array))
             send({"type": "result", "id": call["id"], "value": True})
             self.assertEqual(receive(), {"type": "output", "text": "after\n"})
             self.assertEqual(receive()["type"], "done")
+            send({"type": "close"})
+
+    def test_classify_proxy_forwards_query_index_and_prediction(self):
+        with session("answer = robot.classify(3, 1)\nassert answer is True") as (receive, send, _):
+            call = receive()
+            self.assertEqual(call["type"], "call")
+            self.assertEqual(call["method"], "robot.classify")
+            self.assertEqual(call["args"], [3, 1])
+            send({"type": "result", "id": call["id"], "value": True})
+            self.assertEqual(receive(), {"type": "done"})
             send({"type": "close"})
 
     def test_game_errors_become_python_exceptions(self):

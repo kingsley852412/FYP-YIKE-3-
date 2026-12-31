@@ -16,9 +16,6 @@ var max_array_swap: int		# this is for Limiting Max number of Swap to the array,
 var body: mcBody
 var target_body: mcBody
 
-var hanoi_scene: Node2D = null
-var board_scene: Node2D = null  # refers to "K-Queens" GameMapScene nodes
-
 # when initializing robot_api for target_bodies, use the setter function, DO NOT directly set value for this!!!
 var _target_bodies: Array[mcBody]
 var _target_bodies_collected: Array[bool] = []
@@ -29,7 +26,7 @@ var answer: Array = []
 # this is a REFERENCE variable, referring to array_values in GameMapScene
 # ?! NOTE !? robot_api should never edit array_values, its read-only for robot_api.gd
 var ARRAY_VALUES_REFERENCE: Array
-# 记录每一面墙是否已被打破 (for level 15, min-subarray), use CLASS METHOD to set/reset this
+# 记录每一面墙是否已被打破 (for level 16, min-subarray), use CLASS METHOD to set/reset this
 var _wall_broken: Array[bool] = []
 
 
@@ -59,10 +56,14 @@ func set_target_bodies(input_target_bodies: Array[mcBody]):
 	# they should have same size, 1-to-1 correspondence
 	assert(_target_bodies.size() == _target_bodies_collected.size())
 
-# 供 GameMapScene 调用来初始化墙的状态 (for min-subarray Level, which is level 15)
+	# 供 GameMapScene 调用来初始化墙的状态 (for min-subarray Level, which is level 16)
 func setup_walls(num_walls: int) -> void:
 	_wall_broken.resize(num_walls)
 	_wall_broken.fill(false)
+
+
+func get_collected_target_count() -> int:
+	return _target_bodies_collected.count(true)
 
 func begin_run() -> void:
 	stop()
@@ -73,7 +74,7 @@ func begin_run() -> void:
 
 
 func requires_manual_sort() -> bool:
-	return SceneManager.selected_level in [13, 14]
+	return SceneManager.selected_level in [12, 15]
 
 
 ## Stores a copy of the level-10 schedule plus its unique expected answer.
@@ -90,9 +91,6 @@ func stop() -> void:
 	
 	if body != null:
 		body.cancel_pending_movement()
-		
-	if hanoi_scene != null:
-		hanoi_scene.cancel_pending_animation()
 
 
 func dispatch(method: String, args: Array) -> Dictionary:	
@@ -114,11 +112,11 @@ func dispatch(method: String, args: Array) -> Dictionary:
 				return {"error": "enter positive waiting Time!!!"}
 				
 			# the await here uses "body", but it can also use any Node in the game node tree
-			await body.get_tree().create_timer(args[0]).timeout	
+			await body.get_tree().create_timer(GameSpeed.get_scaled_duration(args[0])).timeout
 		else:
 			# Bubble sort can read 110 elements in a single 60-second run.
 			var wait_seconds := 0.08 if requires_manual_sort() else 0.24
-			await body.get_tree().create_timer(wait_seconds).timeout
+			await body.get_tree().create_timer(GameSpeed.get_scaled_duration(wait_seconds)).timeout
 		
 		return {"value": true}	
 
@@ -135,10 +133,6 @@ func dispatch(method: String, args: Array) -> Dictionary:
 			return await _dispatch_robot(method, args)
 		"array":
 			return await _dispatch_array(method, args)
-		"tower":
-			return await _dispatch_tower(method, args)
-		"board":
-			return await _dispatch_board(method, args)
 		_:
 			return {"error": "Unknown game API: " + method}
 		
@@ -201,16 +195,12 @@ func _dispatch_robot(method: String, args: Array) -> Dictionary:
 			"message": "Too short! The robot did not reach the exit before the mushroom woke up.",
 		}
 
-	# The boss level uses the dedicated one-shot sneak action only.
-	if SceneManager.selected_level == 10:
-		return _err_func_not_available(method)
-
 	if body == null:
 		return {"error": "Robot API is not available in the current level."}
 
 	if SceneManager.selected_level == 8 and (method == "robot.target_reached" or method == "robot.target_position"):
 		return _err_func_not_available(method)
-	
+
 	if method == "robot.target_reached" and args.is_empty():
 		var expected_num_of_param = 0
 		if args.size() != expected_num_of_param:
@@ -303,7 +293,8 @@ func _dispatch_robot(method: String, args: Array) -> Dictionary:
 
 	if method == "robot.submit":
 		# 1. 先检查当前关卡是否允许使用 robot.submit
-		if not SceneManager.selected_level in [11, 12, 13, 14]:
+		# Search/sort levels: Linear Search 11, Bubble Sort 12, Binary Search 13, Quick Sort 15.
+		if not SceneManager.selected_level in [11, 12, 13, 15]:
 			return _err_func_not_available(method)
 			
 		# 2. 检查玩家传入的参数数量是否与预期答案的长度一致
@@ -311,7 +302,7 @@ func _dispatch_robot(method: String, args: Array) -> Dictionary:
 			return _err_arg_count(answer.size(), args.size())
 			
 		# 3. 参数校验通过，执行判定逻辑
-		if SceneManager.selected_level in [11, 12]:
+		if SceneManager.selected_level in [11, 13]:
 			var index = args[0]
 			if not (index is int or index is float) or index != floor(index):
 				return {"error": "Submit an integer array index."}
@@ -323,9 +314,9 @@ func _dispatch_robot(method: String, args: Array) -> Dictionary:
 			answer_is_correct = answer_is_correct and _deep_equal(answer[0], ARRAY_VALUES_REFERENCE)
 		return {"value": answer_is_correct}
 		
-	# this function is for level 15, player call this multiple times to break multiple walls
+	# this function is for level 16, player call this multiple times to break multiple walls
 	if method == "robot.breakthrough":
-		if not SceneManager.selected_level in [15, ]:
+		if not SceneManager.selected_level in [16, ]:
 			return _err_func_not_available(method)
 			
 		var expected_num_of_param = 2
@@ -470,54 +461,6 @@ func _dispatch_array(method: String, args: Array) -> Dictionary:
 		return {"value": true}
 		
 	return {"error": "Unknown robot API: " + method}
-
-func _dispatch_tower(method: String, args: Array) -> Dictionary:
-	if hanoi_scene == null:
-		return {"error": "Tower API is not available in the current level."}
-	
-	if method == "tower.move":
-		if args.size() != 2:
-			return _err_arg_count(2, args.size())
-		if not (args[0] is int or args[0] is float) or not (args[1] is int or args[1] is float):
-			return {"error": "Peg indices must be numbers"}
-		if (args[0] is float and args[0] != floor(args[0])) or (args[1] is float and args[1] != floor(args[1])):
-			return {"error": "Peg indices must be integers"}
-		
-		#const valid_peg_indices := [0, 1, 2]
-		#if (not args[0] in valid_peg_indices or not args[0] in valid_peg_indices):
-			#return {"error": "Peg indices must be 0, 1, or 2"}
-		
-		var ticket := _generation
-		var result: Dictionary = await hanoi_scene.move_disk(int(args[0]), int(args[1]))
-		
-		if ticket != _generation:
-			return {"error": "Execution cancelled"}
-		return result
-	
-	return {"error": "Unknown tower API: " + method}
-
-func _dispatch_board(method: String, args: Array) -> Dictionary:
-	if board_scene == null:
-		return {"error": "Board API not available."}
-		
-	if method == "board.place":
-		if args.size() != 2: return {"error": "place expects 2 arguments"}
-		return await board_scene.board_place(int(args[0]), int(args[1]))
-		
-	elif method == "board.revert":
-		if not args.is_empty(): return {"error": "revert expects no arguments"}
-		return await board_scene.board_revert()
-		
-	elif method == "board.has_conflict":
-		if not args.is_empty(): return {"error": "has_conflict expects no arguments"}
-		return {"value": board_scene.board_has_conflict()}
-		
-	elif method == "board.submit":
-		if not args.is_empty(): return {"error": "submit expects no arguments"}
-		return board_scene.board_submit()
-		
-	return {"error": "Unknown board API: " + method}
-
 
 #=====================================================
 # Section for "robot.submit" — answer checking

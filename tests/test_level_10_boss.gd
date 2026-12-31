@@ -109,7 +109,8 @@ func _run() -> void:
 	var shown: Array = game.awake.duplicate()
 	level.code_text_edit.text = SOLVER
 	level.submit_button.pressed.emit()
-	check(game.awake == shown, "submission keeps the displayed schedule")
+	check(game.awake != shown, "submission rolls a fresh boss schedule")
+	check(game.rule_hud.awake == game.awake, "the HUD displays the fresh schedule")
 	await wait_for_finish()
 	check(game.mc_body.position.is_equal_approx(game.EXIT_POSITION), "correct sneak reaches the far-right exit")
 	check(game.mushroom_boss.is_awake == game.awake[game.SCHEDULE_LENGTH - 1],

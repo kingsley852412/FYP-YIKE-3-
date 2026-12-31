@@ -24,6 +24,7 @@ buses/default_bus_layout="uid://ctdr3ufqfmqa8"
 SceneManager="*uid://cqllv71aflkme"
 AudioManager="*uid://d0d0uyt1iqga4"
 DialogueManager="*uid://c3rodes2l3gxb"
+GameSpeed="*res://autoloads/game_speed.gd"
 
 [dialogue_manager]
 

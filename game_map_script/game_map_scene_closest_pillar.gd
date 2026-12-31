@@ -105,7 +105,11 @@ func execute_code(code_text: String) -> void:
 
 
 func _on_call_requested(method: String, args: Array, request_id: int, ticket: int) -> void:
-	var result: Dictionary = await robot_api.dispatch(method, args)
+	var result: Dictionary
+	if (method == "robot.target_reached" or method == "robot.target_position"):
+		result = {'error': 'function not available in this Level!'}
+	else:
+		result = await robot_api.dispatch(method, args)
 
 	if result.has("rescued"):
 		if result["rescued"]:

@@ -15,8 +15,6 @@ func _ready() -> void:
 	mc_body.visible = false			# Not to be used in this Level.
 	target_body.visible = false  	# pure Template for cloning, NOT to be used in gameplay，HIDE
 	
-	robot_api.board_scene = self  # 把当前场景交给 robot_api 路由
-	
 	compiler.call_requested.connect(_on_call_requested)
 	compiler.execution_failed.connect(_on_execution_failed)
 	compiler.execution_finished.connect(_on_execution_finished)
@@ -35,7 +33,7 @@ func setup(hintLabelInput: Label) -> void:
 func level_reset() -> void:
 	compiler.cancel()
 	robot_api.stop()
-	_board_generation += 1  # ⬅️ 打断所有正在进行的动画
+	_board_generation += 1  # 打断所有正在进行的动画
 	_clear_board()
 	HintLabel.text = "Ready. Place {0} Queens on the board.".format([NUM_OF_QUEENS])
 
@@ -51,7 +49,7 @@ func execute_code(code_text: String) -> void:
 
 
 # ==========================================
-# Board API 的具体实现（供 robot_api 调用）
+# Board API 的具体实现（由本场景直接处理）
 # ==========================================
 
 # Note that this is async (due to await being used)
@@ -88,14 +86,17 @@ func board_place(row: int, col: int) -> Dictionary:
 		sprite.modulate = Color(1, 1, 1)
 	
 	# --- 播放掉落/弹出动画 ---
-	var final_pos := new_queen.tiles.transform * new_queen.tiles.map_to_local(Vector2i(x, y))
+	var final_pos = new_queen.tiles.to_global(new_queen.tiles.map_to_local(Vector2i(x, y)))
 	var start_pos = final_pos + Vector2(0, -100) # 从上方 100 像素掉落
-	new_queen.position = start_pos
+	new_queen.global_position = start_pos
 	
 	var tween = create_tween()
 	tween.set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-	tween.tween_property(new_queen, "position", final_pos, 0.15) # 用 0.15 秒快速落下
+	tween.tween_property(
+		new_queen, "global_position", final_pos, GameSpeed.get_scaled_duration(0.15)
+	) # 用 0.15 秒快速落下
 	await tween.finished
+	await get_tree().create_timer(0.1).timeout	# wait 0.1 second, just to let player See the Piece Clerly
 	
 	if ticket != _board_generation:
 		if is_instance_valid(new_queen):
@@ -119,7 +120,9 @@ func board_revert() -> Dictionary:
 		var tween = create_tween()
 		tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 		var original_scale = queen_node.scale
-		tween.tween_property(queen_node, "scale", Vector2.ZERO, 0.1) # 0.1 秒缩小消失
+		tween.tween_property(
+			queen_node, "scale", Vector2.ZERO, GameSpeed.get_scaled_duration(0.1)
+		) # 0.1 秒缩小消失
 		await tween.finished
 		
 		if ticket != _board_generation:
@@ -159,7 +162,33 @@ func _clear_board() -> void:
 
 # ==========================================
 func _on_call_requested(method: String, args: Array, request_id: int, ticket: int) -> void:
-	var result: Dictionary = await robot_api.dispatch(method, args)
+	var result: Dictionary
+	match method:
+		"board.place":
+			if args.size() != 2:
+				result = {"error": "place expects 2 arguments"}
+			else:
+				result = await board_place(int(args[0]), int(args[1]))
+		"board.revert":
+			if not args.is_empty():
+				result = {"error": "revert expects no arguments"}
+			else:
+				result = await board_revert()
+		"board.has_conflict":
+			if not args.is_empty():
+				result = {"error": "has_conflict expects no arguments"}
+			else:
+				result = {"value": board_has_conflict()}
+		"board.submit":
+			if not args.is_empty():
+				result = {"error": "submit expects no arguments"}
+			else:
+				result = board_submit()
+		_:
+			if method.begins_with("board."):
+				result = {"error": "Unknown board API: " + method}
+			else:
+				result = await robot_api.dispatch(method, args)
 	
 	if result.has("completed") and result["completed"] == true:
 		level_completed.emit()

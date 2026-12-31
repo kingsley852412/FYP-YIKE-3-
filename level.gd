@@ -31,6 +31,7 @@ extends Control
 @onready var output_text: TextEdit = %OutputText
 
 @onready var exit_button: Button = %ExitButton
+@onready var speed_button: Button = %SpeedButton
 
 # these button are for Toggling Visibility of the Windows
 @onready var toggle_code_button: Button = %ToggleCodeButton
@@ -110,6 +111,7 @@ const MAX_ZOOM := 2.0
 var initial_map_position := Vector2.ZERO
 var initial_map_scale := Vector2.ONE
 var is_resetting_camera := false  # while using 'reset' key to reset scaling/positon, dont let other interrupt
+var is_submitting := false
 
 
 # time to wait after level completion, for showing Animation
@@ -151,10 +153,10 @@ robot.rescue()
 robot.move_left(2)
 
 if not robot.target_reached():
-	print("im NOT standing on target")
+    print("im NOT standing on target")
     robot.rescue()
 else:
-	print("im standing on target")
+    print("im standing on target")
     robot.move_up()
 """,
 
@@ -207,25 +209,40 @@ for coin in coins:
     pass
 """,
 
-	12: """# TODO: write binary_search(target) and submit the answer index.
+	12: """# TODO: write bubble sort, then submit the sorted array.
 """,
 
-	13: """# TODO: write bubble sort, then submit the sorted array.
+	13: """# TODO: write binary_search(target) and submit the answer index.
 """,
 
-	14: """# TODO: write quick sort, then submit the sorted array.
+	14: """# TODO: write the recursive hanoi function and call it.
 """,
 
-	15: """num_of_walls = 4
+	15: """# TODO: write quick sort, then submit the sorted array.
+""",
+
+	16: """num_of_walls = 4
 wall_height = len(array) // num_of_walls
 
 # TODO: break all four walls with robot.breakthrough(start, end).
 """,
 
-	16: """# TODO: write the recursive hanoi function and call it.
+	17: """# TODO: solve the board row by row with backtracking.
 """,
 
-	17: """# TODO: solve the board row by row with backtracking.
+	18: """# TODO: merge all power cells with the minimum total power spent.
+# power_heap.pop() removes the smallest power.
+# power_heap.push(value) adds a new power.
+# robot.merge(a, b) returns the new power after animating the merge.
+while len(power_heap) > 1:
+    # replace this with the min-heap merging process
+    break
+""",
+
+	19: """# TODO: spread the hazard with q one minute at a time.
+# grid values: 0 = wall, 1 = safe, 2 = hazard source.
+# q is an empty FIFO queue: q.enqueue(x), q.dequeue(), q.front(), len(q).
+# Submit the number of minutes, or -1 if some safe cell cannot be reached.
 """,
 
 	20: """# MEDIUM FINAL — MAZE EXPLORATION
@@ -271,6 +288,15 @@ print("Power:", state["power"], "/", state["power_required"])
 # 3. Avoid the enemy until can_defeat_enemy is True.
 # 4. Move onto the enemy's cell to defeat it.
 """,
+
+	22: """# TODO: classify all 8 queries.
+k = 3
+
+for query_index in range(8):
+    query = queries[query_index]
+    # TODO: rank by l2_distance
+    pass
+""",
 }
 
 ## Full working answer code, shown only when SceneManager.debug_mode is on.
@@ -299,12 +325,18 @@ else:
     print("im NOT standing on target")
 """,
 
-	4: """robot.move_down(3)
-goal = robot.target_position
+	4: """goal = robot.target_position
+
+while robot.position[1] < 3:
+    robot.move_down()
 while robot.position[0] < goal[0]:
     robot.move_right()
-if robot.position[1] < goal[1]:
+
+while robot.position[1] > goal[1]:
+    robot.move_up()
+while robot.position[1] < goal[1]:
     robot.move_down()
+
 if robot.target_reached():
     robot.rescue()
 """,
@@ -380,7 +412,23 @@ robot.sneak(best_start, best_length)
         break
 """,
 
-	12: """def binary_search(target):
+	12: """def bubble_sort(array):
+    n = len(array)
+    for i in range(n):
+        swapped = False
+        for j in range(0, n - i - 1):
+            if array[j] > array[j + 1]:
+                array.swap(j, j + 1)
+                swapped = True
+        if not swapped:
+            break
+    return array
+
+bubble_sort(array)
+robot.submit(array)
+""",
+
+	13: """def binary_search(target):
     low = 0
     high = len(array) - 1
 
@@ -398,23 +446,17 @@ robot.sneak(best_start, best_length)
 robot.submit(binary_search(42))
 """,
 
-	13: """def bubble_sort(array):
-    n = len(array)
-    for i in range(n):
-        swapped = False
-        for j in range(0, n - i - 1):
-            if array[j] > array[j + 1]:
-                array.swap(j, j + 1)
-                swapped = True
-        if not swapped:
-            break
-    return array
+	14: """def hanoi(n, source, target, auxiliary):
+    if n == 0:
+        return
+    hanoi(n - 1, source, auxiliary, target)
+    tower.move(source, target)
+    hanoi(n - 1, auxiliary, target, source)
 
-bubble_sort(array)
-robot.submit(array)
+hanoi(num_disks, 0, 2, 1)
 """,
 
-	14: """def quick_sort(array, low=0, high=None):
+	15: """def quick_sort(array, low=0, high=None):
     if high is None:
         high = len(array) - 1
 
@@ -439,7 +481,7 @@ quick_sort(array)
 robot.submit(array)
 """,
 
-	15: """# Break the Walls!
+	16: """# Break the Walls!
 num_of_walls = 4
 wall_height = len(array) // num_of_walls
 
@@ -469,16 +511,6 @@ for w in range(num_of_walls):
     robot.breakthrough(best_start, best_end)
 """,
 
-	16: """def hanoi(n, source, target, auxiliary):
-    if n == 0:
-        return
-    hanoi(n - 1, source, auxiliary, target)
-    tower.move(source, target)
-    hanoi(n - 1, auxiliary, target, source)
-
-hanoi(num_disks, 0, 2, 1)
-""",
-
 	17: """def solve(row):
     if row == N:
         board.submit()
@@ -491,6 +523,57 @@ hanoi(num_disks, 0, 2, 1)
         board.revert()
 
 solve(0)
+""",
+
+	18: """while len(power_heap) > 1:
+    a = power_heap.pop()
+    b = power_heap.pop()
+    power_heap.push(robot.merge(a, b))
+""",
+
+	19: """rows = len(grid)
+cols = len(grid[0])
+safe = 0
+answer = 0
+
+for row in range(rows):
+    for col in range(cols):
+        if grid[row][col] == 2:
+            q.enqueue((row, col, 0))
+        elif grid[row][col] == 1:
+            safe += 1
+
+while len(q) > 0:
+    row, col, minute = q.dequeue()
+    for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        nr = row + dr
+        nc = col + dc
+        if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] == 1:
+            grid[nr][nc] = 2
+            safe -= 1
+            answer = max(answer, minute + 1)
+            q.enqueue((nr, nc, minute + 1))
+
+if safe > 0:
+    answer = -1
+robot.submit(answer)
+""",
+
+	22: """# Compute the k-nearest-neighbour vote for each unlabelled query.
+k = 3
+for query_index, query in enumerate(queries):
+    ranked = sorted(
+        samples,
+        key=lambda sample: (
+            l2_distance(sample, query), sample["label"], sample["x"], sample["y"],
+        ),
+    )
+    votes = [0, 0]
+    for sample in ranked[:k]:
+        votes[sample["label"]] += 1
+    prediction = 0 if votes[0] > votes[1] else 1
+    print("Query", query_index, "votes", votes, "->", prediction)
+    robot.classify(query_index, prediction)
 """,
 }
 
@@ -534,7 +617,7 @@ Use consistent indentation, and check that each branch does the right thing.""",
 	4: {
 		"title": "Find the Target",
 		"body": """[b]Objective[/b]
-The target can appear in a different place each reset. Use [code]robot.target_reached()[/code] to detect it, explore the room, then call [code]robot.rescue()[/code].
+The target appears somewhere in the bottom-right 3x3 area (x = 4..6, y = 2..4) each reset. Use [code]robot.target_reached()[/code] to detect it, explore the room, then call [code]robot.rescue()[/code].
 
 [b]Tip[/b]
 Plan a path that checks the possible target cells. Moving onto the target is not enough — you must rescue it.""",
@@ -626,6 +709,16 @@ Reading an element with [code]array[lb]i[rb][/code] makes the robot walk there a
 You may read at most 33 elements.""",
 	},
 	12: {
+		"title": "Bubble Sort",
+		"body": """[b]Objective[/b]
+Sort [code]array[/code] into ascending order with bubble sort, then call [code]robot.submit(array)[/code].
+
+[b]How it works[/b]
+Compare neighbouring elements. If they are out of order, call [code]array.swap(j, j + 1)[/code]. Repeat passes until a full pass makes no swaps.
+
+Only [code]array.swap(i, j)[/code] changes the game's array — a normal Python swap does not count.""",
+	},
+	13: {
 		"title": "Binary Search",
 		"body": """[b]Objective[/b]
 [code]array[/code] is a sorted list of numbers. Find the index of 42 using binary search, then call [code]robot.submit(index)[/code].
@@ -636,18 +729,18 @@ Keep a low and high boundary. Check the middle element, then discard the half th
 [b]Limit[/b]
 Every array read is counted — a correct binary search needs only about 6 reads.""",
 	},
-	13: {
-		"title": "Bubble Sort",
-		"body": """[b]Objective[/b]
-Sort [code]array[/code] into ascending order with bubble sort, then call [code]robot.submit(array)[/code].
-
-[b]How it works[/b]
-Compare neighbouring elements. If they are out of order, call [code]array.swap(j, j + 1)[/code]. Repeat passes until a full pass makes no swaps.
-
-[b]Rules[/b]
-Write the sort yourself. [code]sorted()[/code] and [code].sort()[/code] are disabled. Use [code]array.swap(i, j)[/code] to change the board and submit the original [code]array[/code].""",
-	},
 	14: {
+		"title": "Tower of Hanoi",
+		"body": """[b]Objective[/b]
+Move every disk from the left pillar (0) to the right pillar (2).
+
+[b]Commands[/b]
+[code]tower.move(from_pillar, to_pillar)[/code] moves the top disk between pillars 0, 1 and 2. Never place a larger disk on a smaller one. [code]num_disks[/code] is provided.
+
+[b]Hint[/b]
+Solve n disks recursively: move n-1 disks out of the way, move the largest disk, then move the n-1 disks onto it.""",
+	},
+	15: {
 		"title": "Quick Sort",
 		"body": """[b]Objective[/b]
 Sort [code]array[/code] into ascending order with quick sort, then call [code]robot.submit(array)[/code].
@@ -658,24 +751,13 @@ Choose a pivot. Partition smaller values to its left and larger values to its ri
 [b]Limits[/b]
 Write the sort yourself. [code]sorted()[/code] and [code].sort()[/code] are disabled. Reads and swaps are limited. The board must be in ascending order when you submit the original [code]array[/code].""",
 	},
-	15: {
+	16: {
 		"title": "Break the Walls",
 		"body": """[b]Objective[/b]
 [code]array[/code] contains 32 values arranged as 4 walls of 8 values each. For every wall, find its minimum-sum contiguous subarray, then call [code]robot.breakthrough(start_index, end_index)[/code] with inclusive indexes.
 
 [b]Good to know[/b]
 Values may be negative. For each wall separately, remember the running sum and the best start/end found so far. The attack must match the wall's minimum sum to break it.""",
-	},
-	16: {
-		"title": "Tower of Hanoi",
-		"body": """[b]Objective[/b]
-Move every disk from the left pillar (0) to the right pillar (2).
-
-[b]Commands[/b]
-[code]tower.move(from_pillar, to_pillar)[/code] moves the top disk between pillars 0, 1 and 2. Never place a larger disk on a smaller one. [code]num_disks[/code] is provided.
-
-[b]Hint[/b]
-Solve n disks recursively: move n-1 disks out of the way, move the largest disk, then move the n-1 disks onto it.""",
 	},
 	17: {
 		"title": "K-Queens",
@@ -690,6 +772,39 @@ Place N queens on an N×N board so that no two queens attack each other.
 
 [b]Hint[/b]
 Try one row at a time. If a choice leads to a dead end, revert it and try the next column — recursion with backtracking.""",
+	},
+	18: {
+		"title": "Power Cell Merge",
+		"body": """[b]Objective[/b]
+The robot found a rack of unstable power cells. Fuse all of them into one cell while spending the minimum total power.
+
+[b]The rule[/b]
+Merging cells with powers a and b costs a+b power and produces one cell with power a+b. Keep merging until only one cell remains.
+
+[b]You receive[/b]
+[code]power_heap[/code] — a min-heap of the cells' starting powers. Use [code]len(power_heap)[/code], [code]power_heap.pop()[/code], and [code]power_heap.push(value)[/code].
+
+[b]Merging[/b]
+Call [code]robot.merge(a, b)[/code] with two powers that are currently on the board. It returns the merged power a+b. Remember to push that value back into power_heap. Heap operations only change your Python-side data; they do not move or animate the cells.
+
+[b]To win[/b]
+Each merge adds a+b to the total power spent. The run fails as soon as total spent is greater than the smallest possible total. Reaching one remaining cell within the optimal total completes the level.""",
+	},
+	19: {
+		"title": "Hazard Bloom",
+		"body": """[b]Objective[/b]
+An unstable energy leak is spreading through an abandoned district. Find the minimum number of minutes until every reachable safe sector is affected.
+
+[b]The grid[/b]
+[code]grid[/code] is a 2D list of rows. In each cell, 0 is a wall, 1 is safe, and 2 is a hazard source.
+
+Every minute, every affected cell spreads to its four orthogonal neighbours: up, down, left and right. Wall cells block the spread.
+
+[b]Your tool[/b]
+[code]q[/code] is an empty FIFO queue for your calculation. Use [code]q.enqueue(value)[/code], [code]q.dequeue()[/code], [code]q.front()[/code] and [code]len(q)[/code]. Queue operations only change your Python-side data; they never animate the board.
+
+[b]Submitting[/b]
+Call [code]robot.submit(answer)[/code] with the number of minutes. Return -1 if some safe cells can never be reached. The answer is 0 if no safe cells need spreading. A wrong integer fails immediately.""",
 	},
 	20: {
 		"title": "Maze Exploration",
@@ -712,6 +827,27 @@ Every successful robot move gives the enemy one turn. The enemy follows the shor
 
 [b]Starter[/b]
 The starter includes a state outline. Find a route to the Power Chips, recalculate after every enemy move, and avoid the enemy until you are strong enough.""",
+	},
+
+	22: {
+		"title": "Nearest Echoes · K-Nearest Neighbours",
+		"body": """[b]Objective[/b]
+Classify all 8 unlabelled query points and see how your K-nearest-neighbour vote compares with the hidden ground truth.
+
+[b]Read the field[/b]
+The 15 × 15 field contains 32 labelled samples. [color=#40ebd4]Teal circles[/color] are class [code]0[/code]: real survivor echoes. [color=#f76ddb]Magenta diamonds[/color] are class [code]1[/code]: corrupted decoys. Shape and colour both identify the label. Query points appear as neutral outlines with a [code]?[/code] until you classify them.
+
+[b]The data[/b]
+Your Python namespace contains [code]samples[/code]: a list of 32 dictionaries with keys [code]"x"[/code], [code]"y"[/code] and [code]"label"[/code]. [code]queries[/code] is a list of 8 dictionaries with keys [code]"x"[/code] and [code]"y"[/code], indexed from 0. The field is shuffled and rotated/reflected on every reset, so do not hard-code coordinates. Compute distances from the visible positions instead.
+
+[b]Distance helper[/b]
+Use [code]l2_distance(point_a, point_b)[/code] to calculate the Euclidean (L2) distance between two point dictionaries with keys [code]"x"[/code] and [code]"y"[/code]. It returns a float: sqrt((x2 - x1)^2 + (y2 - y1)^2). For example, [code]l2_distance(query, sample)[/code] gives the distance from a query to a sample. You can also calculate distance yourself; ranking by L2 distance or squared L2 distance gives the same neighbour order.
+
+[b]Your instrument — K = 3[/b]
+For each query, take the 3 closest labelled samples and count their labels. The class with more votes is the KNN prediction. Then call [code]robot.classify(query_index, prediction_class)[/code] once per query. The prediction is [code]0[/code] or [code]1[/code]. A wrong or duplicate call fails immediately; a valid call locks in that prediction.
+
+[b]No peeking[/b]
+The classifier never sees the ground-truth labels for the queries. The readout shows only [code]CLASSIFIED[/code] and [code]CORRECT PREDICTIONS[/code]. Correct predictions stay hidden as [code]— / 8[/code] until all 8 predictions have been accepted, then the game reveals the truth one query at a time: markers show the true class and highlight any mismatch. [b]You complete the level with 8 / 8 accepted regardless of accuracy.[/b] The final CORRECT PREDICTIONS count is diagnostic feedback, not a pass mark.""",
 	},
 }
 
@@ -737,9 +873,9 @@ func _ready() -> void:
 
 	_create_reset_clouds()
 	cloud_transition.hide()
-	
+
 	var current_level := level_number
-	
+
 	title_label.text = "Level %d%s" % [current_level, " [debug]" if SceneManager.debug_mode else ""]
 
 	var mission: Dictionary = MISSION_TEXT.get(current_level, {})
@@ -784,12 +920,13 @@ func _ready() -> void:
 	
 	stop_button.disabled = true
 	stop_button.pressed.connect(game_map_scene.stop_code)
+	speed_button.pressed.connect(_on_speed_button_pressed)
+	_update_speed_button_label()
 
 	# initializing code input box to default text content
 	reset_code_input(current_level)
 
 	submit_button.pressed.connect(_submit_code)
-
 	## Reset handler. Restores the level to its start state.
 	reset_button.pressed.connect(
 		_play_reset_transition
@@ -818,15 +955,20 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	# 1. GameMapScene position/size reseting Tween, ignore player input
-	if is_resetting_camera or not is_instance_valid(game_map_scene):
+	# 1. GameMapScene position/size resetting Tween, ignore player input
+	if is_resetting_camera or is_submitting or not is_instance_valid(game_map_scene):
 		return
-		
-	# 2. if player is writing Codes, ignore player input
+
+	# Keep gameplay animations, which tween global positions, aligned with
+	# their tiles while the camera is locked during execution.
+	if game_map_scene.compiler.is_running:
+		return
+
+	# 2. Ignore player input while writing code or answering a modal.
 	if code_text_edit.has_focus() or confirm_modal.visible or retry_modal.visible:
 		return
 		
-	# 3. get Panel's centre point, GameMapScene size change is with-respect-to Panel Center
+	# 4. get Panel's centre point, GameMapScene size change is with-respect-to Panel Center
 	var panel_center := panel.size / 2.0
 
 	# ==========================================
@@ -866,6 +1008,12 @@ func _process(delta: float) -> void:
 		_reset_camera()
 
 func _reset_camera() -> void:
+	if (
+		game_map_scene.position.is_equal_approx(initial_map_position)
+		and game_map_scene.scale.is_equal_approx(initial_map_scale)
+	):
+		return
+
 	is_resetting_camera = true  # avoid WASD/QE interrupting resetting Tween
 	
 	var tween := create_tween()
@@ -1082,6 +1230,7 @@ func _on_execution_state_changed(running: bool) -> void:
 		submit_button.disabled = true
 		reset_button.disabled = true
 		reset_code_button.disabled = true
+		speed_button.disabled = true
 		stop_button.disabled = true
 		code_text_edit.editable = false
 		return
@@ -1089,6 +1238,7 @@ func _on_execution_state_changed(running: bool) -> void:
 	submit_button.disabled = running
 	reset_button.disabled = running
 	reset_code_button.disabled = running
+	speed_button.disabled = running
 	stop_button.disabled = not running
 	code_text_edit.editable = not running
 
@@ -1135,14 +1285,31 @@ func _leave_level() -> void:
 
 
 func _submit_code() -> void:
-	if reset_transition_running or game_map_scene.compiler.is_running or SceneManager.is_transitioning:
+	if is_submitting or reset_transition_running or game_map_scene.compiler.is_running or SceneManager.is_transitioning:
 		return
+	is_submitting = true
+	submit_button.disabled = true
+	reset_button.disabled = true
+	reset_code_button.disabled = true
+	speed_button.disabled = true
+	code_text_edit.editable = false
+	code_text_edit.deselect()
 	_clear_result()
 	mission_drawer.close()
 	hint_window.hide()
-	game_map_scene.restart_attempt()
+
+	# Let a manual R tween finish first, then reset any remaining pan/zoom.
+	while is_resetting_camera:
+		await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	await _reset_camera()
+	if not is_inside_tree():
+		return
+
+	game_map_scene.level_reset()
 	output_text.text = ""
-	code_text_edit.deselect()
+	is_submitting = false
 	game_map_scene.execute_code(code_text_edit.text)
 
 
@@ -1200,7 +1367,7 @@ func _on_confirmation_modal_confirmed(is_confirmed: bool) -> void:
 
 func _on_retry_modal_confirmed() -> void:
 	_clear_result()
-	game_map_scene.restart_attempt()
+	game_map_scene.level_reset()
 	code_window.show()
 	output_window.show()
 	hint_window.hide()
@@ -1210,6 +1377,15 @@ func _on_retry_modal_confirmed() -> void:
 
 func _on_submit_button_pressed() -> void:
 	AudioManager.play_click()
+
+
+func _on_speed_button_pressed() -> void:
+	GameSpeed.cycle_speed_multiplier()
+	_update_speed_button_label()
+
+
+func _update_speed_button_label() -> void:
+	speed_button.text = "SPEED: %dx" % GameSpeed.get_speed_multiplier()
 
 
 func _on_reset_button_pressed() -> void:

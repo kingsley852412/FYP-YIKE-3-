@@ -10,6 +10,8 @@ extends GameMapScene
 
 ## The goal marker the player must move [member mc_body] onto.
 @onready var target_body: mcBody = $TargetBody
+@onready var steps_used_label: Label = %StepsUsedLabel
+@onready var steps_remaining_label: Label = %StepsRemainingLabel
 
 ## Called when the node enters the scene tree.
 ## Intentionally empty — all setup is deferred to [method setup], which is
@@ -28,7 +30,7 @@ func _ready() -> void:
 	
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
-	pass
+	_refresh_step_readout()
 	
 ## Binds the UI hint label, extends the base hint list with hints specific for level-1,
 ## then resets the level.
@@ -64,7 +66,7 @@ func setup(hintLabelInput: Label) -> void:
 ## (as opposed to the animated [method mcBody.tile_movement]).
 func level_reset() -> void:
 	compiler.cancel()
-	robot_api.stop()
+	robot_api.begin_run()
 	
 	var mc_cell := Vector2i(5, 2)
 	
@@ -85,8 +87,17 @@ func level_reset() -> void:
 	
 	var min_steps: int = abs(target_cell.x - mc_cell.x) + abs(target_cell.y - mc_cell.y)
 	robot_api.max_movement_steps = min_steps
+	_refresh_step_readout()
 	
 	HintLabel.text = "Ready. Write Python code and press Submit."
+
+func _refresh_step_readout() -> void:
+	steps_used_label.text = "STEPS USED: %d / %d" % [
+		robot_api.steps_used, robot_api.max_movement_steps
+	]
+	steps_remaining_label.text = "REMAINING: %d" % maxi(
+		0, robot_api.max_movement_steps - robot_api.steps_used
+	)
 
 
 ## Compiles [param code_text] and performs each resulting action, one instruction at a time.

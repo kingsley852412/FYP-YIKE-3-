@@ -48,27 +48,35 @@ const LEVELS := {
 	},
 	12: {
 		"scene": "res://game_map_scenes/game_map_scene_search_sort.tscn",
-		"script": "res://game_map_script/game_map_scene_binary_search.gd",
+		"script": "res://game_map_script/game_map_scene_bubble_sort.gd",
 	},
 	13: {
 		"scene": "res://game_map_scenes/game_map_scene_search_sort.tscn",
-		"script": "res://game_map_script/game_map_scene_bubble_sort.gd",
+		"script": "res://game_map_script/game_map_scene_binary_search.gd",
 	},
 	14: {
-		"scene": "res://game_map_scenes/game_map_scene_search_sort.tscn",
-		"script": "res://game_map_script/game_map_scene_quick_sort.gd",
+		"scene": "res://game_map_scenes/game_map_scene_hanoi_tower.tscn",
+		"script": "res://game_map_script/game_map_scene_hanoi_tower.gd",
 	},
 	15: {
 		"scene": "res://game_map_scenes/game_map_scene_search_sort.tscn",
-		"script": "res://game_map_script/game_map_scene_min_subarray.gd",
+		"script": "res://game_map_script/game_map_scene_quick_sort.gd",
 	},
 	16: {
-		"scene": "res://game_map_scenes/game_map_scene_hanoi_tower.tscn",
-		"script": "res://game_map_script/game_map_scene_hanoi_tower.gd",
+		"scene": "res://game_map_scenes/game_map_scene_search_sort.tscn",
+		"script": "res://game_map_script/game_map_scene_min_subarray.gd",
 	},
 	17: {
 		"scene": "res://game_map_scenes/game_map_scene_k_queen.tscn",
 		"script": "res://game_map_script/game_map_scene_k_queen.gd",
+	},
+	18: {
+		"scene": "res://game_map_scenes/game_map_scene_power_merge.tscn",
+		"script": "res://game_map_script/game_map_scene_power_merge.gd",
+	},
+	19: {
+		"scene": "res://game_map_scenes/game_map_scene_hazard_bloom.tscn",
+		"script": "res://game_map_script/game_map_scene_hazard_bloom.gd",
 	},
 	20: {
 		"scene": "res://game_map_scenes/game_map_scene_maze_exploration.tscn",
@@ -77,6 +85,10 @@ const LEVELS := {
 	21: {
 		"scene": "res://game_map_scenes/game_map_scene_turn_based_pacman.tscn",
 		"script": "res://game_map_script/game_map_scene_turn_based_pacman.gd",
+	},
+	22: {
+		"scene": "res://game_map_scenes/game_map_scene_knn.tscn",
+		"script": "res://game_map_script/game_map_scene_knn.gd",
 	},
 }
 

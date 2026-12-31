@@ -2,7 +2,10 @@
 
 import ast
 import builtins
+from collections import deque
+import heapq
 import json
+import math
 import socket
 import sys
 import traceback
@@ -134,6 +137,9 @@ class Robot:
     def insert_coin(self, value):
         return self._channel.call("robot.insert_coin", [value])
 
+    def merge(self, power_a, power_b):
+        return self._channel.call("robot.merge", [power_a, power_b])
+
     def submit(self, *args):
         if self._sort_array is not None:
             if len(args) != 1 or args[0] is not self._sort_array:
@@ -141,6 +147,14 @@ class Robot:
             # Keep the existing JSON format without charging extra reads on submit.
             return self._channel.call("robot.submit", [self._sort_array._items])
         return self._channel.call("robot.submit", [*args])
+
+    def classify(self, index_of_query, prediction_class):
+        # Level 22 (KNN): the Godot side validates the two whole numbers.
+        # Keep this proxy generic so Python raises RuntimeError on bad args
+        # or a wrong/duplicate prediction instead of crashing the worker.
+        return self._channel.call(
+            "robot.classify", [index_of_query, prediction_class]
+        )
 
     def breakthrough(self, start_index, end_index):
         ## (start, end) is the range on the Array, they are INCLUSIVE!!!
@@ -194,6 +208,11 @@ class GameArray:
             raise IndexError("array index out of range")
         return index if index >= 0 else len(self) + index
 
+    def sort(self, *args, **kwargs):
+        raise RuntimeError(
+            "array.sort() is not allowed here! Use array.swap(i, j) to sort the array yourself."
+        )
+
     def __getitem__(self, index):
         index = self._index(index)
         self._robot.goto(self._positions[index])
@@ -220,6 +239,63 @@ class SortingArray(GameArray):
         if i != j:
             self._channel.call("array.swap", [i, j])
             self._items[i], self._items[j] = self._items[j], self._items[i]
+
+
+class CustomMinHeap:
+    """Player-facing min-heap used by level 18's Power Cell Merge.
+
+    This object only helps the player choose which power values to merge. Its
+    push/pop operations are local to Python and never trigger game animations;
+    robot.merge() is the only action that changes the GameMapScene.
+    """
+
+    def __init__(self, values):
+        self._heap = []
+        for value in values:
+            self.push(value)
+
+    def push(self, value):
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise TypeError("power_heap.push() expects a whole positive number")
+        if value <= 0:
+            raise ValueError("power_heap.push() expects a whole positive number")
+        heapq.heappush(self._heap, value)
+
+    def pop(self):
+        if not self._heap:
+            raise IndexError("Cannot pop from an empty power_heap")
+        return heapq.heappop(self._heap)
+
+    def __len__(self):
+        return len(self._heap)
+
+
+class CustomQueue:
+    """FIFO helper for level 19 Hazard Bloom.
+
+    The player only receives a ready-made instance named ``q``. Queue
+    operations are local to Python: they do not animate or modify the Godot
+    grid. Only robot.submit() sends the final answer back.
+    """
+
+    def __init__(self):
+        self._items = deque()
+
+    def enqueue(self, value):
+        self._items.append(value)
+
+    def dequeue(self):
+        if not self._items:
+            raise IndexError("Cannot dequeue from an empty queue")
+        return self._items.popleft()
+
+    def front(self):
+        if not self._items:
+            raise IndexError("Cannot read the front of an empty queue")
+        return self._items[0]
+
+    def __len__(self):
+        return len(self._items)
 
 
 class Tower:
@@ -252,6 +328,11 @@ class Board:
     def submit(self):
         # 如果报错，channel.call 会自动 raise RuntimeError
         return self._channel.call("board.submit", [])
+
+def l2_distance(point_a, point_b):
+    """Euclidean (L2) distance between two points with numeric x and y keys."""
+    return math.hypot(point_a["x"] - point_b["x"], point_a["y"] - point_b["y"])
+
 
 def check_source(source, *, manual_sort=False):
     if not source.strip():
@@ -318,11 +399,11 @@ def execute(source, channel, max_steps=100000, max_output=16000, init_data = Non
         LookupError NameError NotImplementedError OverflowError RuntimeError
         StopIteration TypeError ValueError ZeroDivisionError
     """.split()
-    allowed = {name: getattr(builtins, name) for name in names}
-    allowed["print"] = player_print
-    allowed["sorted"] = blocked_sorted
     init_data = init_data or {}
     manual_sort = init_data.get("_manual_sort", False)
+    allowed = {name: getattr(builtins, name) for name in names}
+    allowed["print"] = player_print
+    allowed["sorted"] = blocked_sorted if manual_sort else builtins.sorted
     game_array = None
     if "array" in init_data:
         array_type = SortingArray if manual_sort else GameArray
@@ -335,6 +416,8 @@ def execute(source, channel, max_steps=100000, max_output=16000, init_data = Non
     }
     for key, value in init_data.items():
         if key.startswith("_"):
+            if key == "_enable_l2_distance" and value:
+                namespace["l2_distance"] = l2_distance
             continue
         if key == "array":
             value = game_array
@@ -342,6 +425,15 @@ def execute(source, channel, max_steps=100000, max_output=16000, init_data = Non
             value = Tower(channel)
         elif key == "board":
             value = Board(channel)
+        elif key == "power_cells":
+            assert isinstance(value, list)
+            namespace["power_heap"] = CustomMinHeap(value)
+            continue
+        elif key == "grid":
+            assert isinstance(value, list)
+            namespace["grid"] = value
+            namespace["q"] = CustomQueue()
+            continue
         namespace[key] = value
 
     try:

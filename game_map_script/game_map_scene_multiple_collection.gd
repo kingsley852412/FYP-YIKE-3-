@@ -12,6 +12,8 @@ extends GameMapScene
 ## in this level, target_body is used as a template to duplicate multiple target_bodies
 ## since this level has multiple target to collect
 @onready var target_body: mcBody = $TargetBody
+@onready var targets_collected_label: Label = %TargetsCollectedLabel
+@onready var targets_remaining_label: Label = %TargetsRemainingLabel
 
 ## this array stores the multiple target bodies
 @onready var target_bodies: Array[mcBody] = []
@@ -58,7 +60,7 @@ func _ready() -> void:
 	
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
-	pass
+	_refresh_collection_readout()
 	
 ## Binds the UI hint label, extends the base hint list with hints specific for level-1,
 ## then resets the level.
@@ -127,8 +129,16 @@ func level_reset() -> void:
 		var pos = target_coordinates[i]
 		t.snap_to_cell(pos)
 
+	_refresh_collection_readout()
 	
 	HintLabel.text = "Ready. Write Python code and press Submit."
+
+func _refresh_collection_readout() -> void:
+	var collected: int = robot_api.get_collected_target_count()
+	targets_collected_label.text = "TARGETS COLLECTED: %d / %d" % [
+		collected, num_of_targets
+	]
+	targets_remaining_label.text = "REMAINING: %d" % (num_of_targets - collected)
 
 
 ## Compiles [param code_text] and performs each resulting action, one instruction at a time.
@@ -167,6 +177,7 @@ func _on_call_requested(method: String, args: Array, request_id: int, ticket: in
 	if not compiler.is_running or ticket != compiler.generation:
 		return
 	if result.has("collected"):
+		_refresh_collection_readout()
 		if not result.collected:
 			level_failed.emit("Move onto an uncollected battery before using robot.collect().")
 			stop_code()

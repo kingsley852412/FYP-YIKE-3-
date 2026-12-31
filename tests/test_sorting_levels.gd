@@ -33,7 +33,7 @@ func submit(source: String) -> void:
 func _run() -> void:
 	var manager = root.get_node("SceneManager")
 	manager.debug_mode = false
-	for number in [13, 14]:
+	for number in [12, 15]:
 		manager.selected_level = number
 		level = load("res://level.tscn").instantiate()
 		root.add_child(level)

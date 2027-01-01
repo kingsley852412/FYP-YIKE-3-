@@ -3,6 +3,48 @@
 ## This is for tutorial of if/else programming
 extends GameMapScene
 
+## Wire-level calls player code may send in this level.
+const ALLOWED_CALLS: Array[String] = [
+	"robot.can_move",
+	"robot.move_up", "robot.move_down", "robot.move_left", "robot.move_right",
+	"robot.position", "robot.target_position", "robot.target_reached", "robot.rescue",
+]
+
+## One page per mission-useful function for fixing the branching movement code.
+const API_GUIDE: Array[Dictionary] = [
+	{
+		"signature": "robot.move_up(steps=1)",
+		"rpc": "robot.move_up",
+		"description": "Move the robot up by steps tiles. With no argument it moves one tile.",
+	},
+	{
+		"signature": "robot.move_down(steps=1)",
+		"rpc": "robot.move_down",
+		"description": "Move the robot down by steps tiles. With no argument it moves one tile.",
+	},
+	{
+		"signature": "robot.move_left(steps=1)",
+		"rpc": "robot.move_left",
+		"description": "Move the robot left by steps tiles. With no argument it moves one tile.",
+	},
+	{
+		"signature": "robot.move_right(steps=1)",
+		"rpc": "robot.move_right",
+		"description": "Move the robot right by steps tiles. With no argument it moves one tile.",
+	},
+	{
+		"signature": "robot.target_reached()",
+		"rpc": "robot.target_reached",
+		"description": "Check whether the robot is standing on the target tile.",
+		"returns": "True if the robot is on the target; otherwise False.",
+	},
+	{
+		"signature": "robot.rescue()",
+		"rpc": "robot.rescue",
+		"description": "Rescue the target. Call it only when the robot has reached the target tile.",
+	},
+]
+
 ## The player-controlled robot. Handles grid-locked movement by using roadTileMapLayer.
 @onready var mc_body: mcBody = $MCBody
 

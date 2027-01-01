@@ -1,4 +1,54 @@
 extends GameMapScene
+
+## Wire-level calls player code may send in this level. position and move_*
+## are also used internally while robot.goto() walks.
+const ALLOWED_CALLS: Array[String] = [
+	"robot.can_move", "robot.position",
+	"robot.move_up", "robot.move_down", "robot.move_left", "robot.move_right",
+	"robot.goto", "robot.rescue",
+]
+
+## One page per mission-useful function for finding and reaching the nearest pillar.
+const API_GUIDE: Array[Dictionary] = [
+	{
+		"signature": "robot.position",
+		"rpc": "robot.position",
+		"description": "Read the robot's current tile for comparing Manhattan distances to pillars.",
+		"returns": "An (x, y) tuple.",
+	},
+	{
+		"signature": "robot.move_up(steps=1)",
+		"rpc": "robot.move_up",
+		"description": "Move up by steps tiles. Every tile moved spends the step budget.",
+	},
+	{
+		"signature": "robot.move_down(steps=1)",
+		"rpc": "robot.move_down",
+		"description": "Move down by steps tiles. Every tile moved spends the step budget.",
+	},
+	{
+		"signature": "robot.move_left(steps=1)",
+		"rpc": "robot.move_left",
+		"description": "Move left by steps tiles. Every tile moved spends the step budget.",
+	},
+	{
+		"signature": "robot.move_right(steps=1)",
+		"rpc": "robot.move_right",
+		"description": "Move right by steps tiles. Every tile moved spends the step budget.",
+	},
+	{
+		"signature": "robot.goto(position)",
+		"rpc": "robot.goto",
+		"description": "Walk to a pillar position from pillars. Every tile moved spends the same step budget as robot.move_*().",
+		"returns": "True on arrival; False if a step cannot be completed.",
+	},
+	{
+		"signature": "robot.rescue()",
+		"rpc": "robot.rescue",
+		"description": "Rescue the charging pillar. The robot must be standing on a pillar; rescue fails on an ordinary tile.",
+	},
+]
+
 ## Level 8: reach the closest charging pillar using Manhattan distance.
 ##
 ## Multiple target bodies are only temporary pillar visuals. They are

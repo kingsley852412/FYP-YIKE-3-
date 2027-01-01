@@ -18,7 +18,7 @@ func _process(delta: float) -> void:
 
 # use scene manager to goto level select menu
 func start_game() -> void:
-	SceneManager.goto_level_select()
+	SceneManager.goto_level_select(true)
 	
 # exit/close game
 func exit_game() -> void:

@@ -1,4 +1,27 @@
 extends GameMapScene
+
+## Wire-level calls player code may send in this level. robot.classify is the
+## only game action; l2_distance is a Python-side helper that sends no RPC.
+const ALLOWED_CALLS: Array[String] = [
+	"robot.classify",
+]
+
+## One page per mission-useful callable for the KNN classifier.
+const API_GUIDE: Array[Dictionary] = [
+	{
+		"signature": "l2_distance(point_a, point_b)",
+		"helper": true,
+		"description": "Calculate the Euclidean distance between two point dictionaries with numeric x and y keys. For example, l2_distance(query, sample). This helper is local to Python and does not move anything or reveal data.",
+		"returns": "A float: sqrt((x2 - x1)^2 + (y2 - y1)^2).",
+	},
+	{
+		"signature": "robot.classify(query_index, prediction_class)",
+		"rpc": "robot.classify",
+		"description": "Vote for query query_index (0 through 7): prediction_class is 0 for survivor echo or 1 for corrupted decoy. Find its 3 nearest labelled samples and choose the class with more votes. A wrong prediction ends the run; an invalid or duplicate call returns an error and does not count. Eight accepted predictions reveal the truth.",
+		"returns": "True when the prediction is accepted.",
+	},
+]
+
 ## Level 22 — Nearest Echoes (K-Nearest Neighbours classification).
 ##
 ## The level owns the labelled samples, the shuffled query list, the KNN

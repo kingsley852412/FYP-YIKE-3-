@@ -15,6 +15,9 @@ const Catalog = preload("res://level_catalog.gd")
 # ==========================================
 const LEFT_DOOR_TEX = preload("res://asset/scene_transition_door/left door.png")
 const RIGHT_DOOR_TEX = preload("res://asset/scene_transition_door/right door.png")
+const DOOR_CLOSE_DURATION: float = 0.175
+const DOOR_OPEN_DURATION: float = 0.2
+const DOOR_WAIT_DURATION: float = 0
 
 var transition_layer: CanvasLayer
 var left_door: TextureRect
@@ -74,11 +77,22 @@ func _reset_door_positions() -> void:
 # ==========================================
 # Core Logic for Scene Transition
 # ==========================================
-func _goto(path: String) -> void:
+func _goto(path: String, with_door_animation: bool = false) -> void:
 	# 防止玩家狂点导致多重动画打架
 	if is_transitioning:
 		return
 	is_transitioning = true
+
+	if not with_door_animation:
+		var err: int = get_tree().change_scene_to_file(path)
+		if err != OK:
+			push_error("Could not change scene to %s (%d)" % [path, err])
+			is_transitioning = false
+			return
+		await get_tree().scene_changed
+		is_transitioning = false
+		scene_changed.emit()
+		return
 
 	var screen_size = get_viewport().get_visible_rect().size
 	var half_width = screen_size.x / 2.0
@@ -91,12 +105,12 @@ func _goto(path: String) -> void:
 	var close_tween := create_tween()
 	close_tween.set_parallel(true)
 	close_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	close_tween.tween_property(left_door, "position:x", 0.0, 0.35)
-	close_tween.tween_property(right_door, "position:x", half_width, 0.35)
+	close_tween.tween_property(left_door, "position:x", 0.0, DOOR_CLOSE_DURATION)
+	close_tween.tween_property(right_door, "position:x", half_width, DOOR_CLOSE_DURATION)
 	await close_tween.finished
 	
 	# 3. 停顿一下并切换场景
-	await get_tree().create_timer(0.2).timeout
+	await get_tree().create_timer(DOOR_WAIT_DURATION).timeout
 
 	# Switching the Scene for Real
 	var err: int = get_tree().change_scene_to_file(path)
@@ -117,8 +131,8 @@ func _goto(path: String) -> void:
 	var open_tween := create_tween()
 	open_tween.set_parallel(true)
 	open_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	open_tween.tween_property(left_door, "position:x", -half_width, 0.4)
-	open_tween.tween_property(right_door, "position:x", screen_size.x, 0.4)
+	open_tween.tween_property(left_door, "position:x", -half_width, DOOR_OPEN_DURATION)
+	open_tween.tween_property(right_door, "position:x", screen_size.x, DOOR_OPEN_DURATION)
 	await open_tween.finished
 	
 	# 5. 收尾
@@ -129,17 +143,17 @@ func _goto(path: String) -> void:
 	#emit signal for other objects to do things
 	scene_changed.emit()
 
-func goto_level(level_number: int) -> void:
+func goto_level(level_number: int, with_door_animation: bool = false) -> void:
 	if is_transitioning or not Catalog.LEVELS.has(level_number):
 		return
 	selected_level = level_number
-	_goto("res://level.tscn")
+	_goto("res://level.tscn", with_door_animation)
 
-func goto_start_menu() -> void:
-	_goto("res://start_menu.tscn")
+func goto_start_menu(with_door_animation: bool = false) -> void:
+	_goto("res://start_menu.tscn", with_door_animation)
 
-func goto_level_select() -> void:
-	_goto("res://level_select_menu.tscn")
+func goto_level_select(with_door_animation: bool = false) -> void:
+	_goto("res://level_select_menu.tscn", with_door_animation)
 
-func goto_settings() -> void:
-	_goto("res://settings.tscn")
+func goto_settings(with_door_animation: bool = false) -> void:
+	_goto("res://settings.tscn", with_door_animation)

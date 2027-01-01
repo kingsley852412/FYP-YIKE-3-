@@ -5,6 +5,30 @@
 ## null.
 extends GameMapScene
 
+## Wire-level calls player code may send in this level. position and move_*
+## are listed because robot.goto() uses them internally while walking.
+const ALLOWED_CALLS: Array[String] = [
+	"robot.can_move", "robot.position", "robot.target_position", "robot.target_reached",
+	"robot.move_up", "robot.move_down", "robot.move_left", "robot.move_right",
+	"robot.goto", "robot.collect",
+]
+
+## One page per mission-useful function for visiting every target in cords.
+const API_GUIDE: Array[Dictionary] = [
+	{
+		"signature": "robot.goto(position)",
+		"rpc": "robot.goto",
+		"description": "Move to a tile supplied as [x, y] or an (x, y) pair, such as one entry from cords. The robot walks one tile at a time.",
+		"returns": "True on arrival; False if a step cannot be completed.",
+	},
+	{
+		"signature": "robot.collect()",
+		"rpc": "robot.collect",
+		"description": "Collect the uncollected target under the robot. Call it after robot.goto() reaches each target's position.",
+		"returns": "True if a target was collected; False if this tile has no uncollected target.",
+	},
+]
+
 ## The player-controlled robot. Handles grid-locked movement by using roadTileMapLayer.
 @onready var mc_body: mcBody = $MCBody
 

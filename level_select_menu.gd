@@ -287,7 +287,7 @@ func _on_level_button_pressed(level_number: int) -> void:
 		return
 
 	AudioManager.play_click()
-	SceneManager.goto_level(level_number)
+	SceneManager.goto_level(level_number, true)
 
 
 ## Receives mouse clicks, moves, and releases.

@@ -64,6 +64,7 @@ var _board_width: float
 @onready var hint_window: Control = %HintWindow
 @onready var output_window: Control = %OutputWindow
 @onready var mission_drawer = %MissionDrawer
+@onready var api_guide_drawer = %ApiGuideDrawer
 
 ## Displays clouds transition while pressing the Reset button.
 @onready var cloud_transition: Control = %CloudTransition
@@ -898,6 +899,9 @@ func _ready() -> void:
 	# set up the GameMapScene node
 	game_map_scene = inst as GameMapScene
 	panel.add_child(game_map_scene)
+	api_guide_drawer.set_guide(game_map_scene.get_api_guide())
+	mission_drawer.opened.connect(api_guide_drawer.close)
+	api_guide_drawer.opened.connect(mission_drawer.close)
 	
 	game_map_scene.setup(hint_label)
 	_board_bounds = game_map_scene.play_area()
@@ -1281,7 +1285,7 @@ func _show_hint_window() -> void:
 func _leave_level() -> void:
 	_clear_result()
 	game_map_scene.stop_code()
-	SceneManager.goto_level_select()
+	SceneManager.goto_level_select(true)
 
 
 func _submit_code() -> void:
@@ -1296,6 +1300,7 @@ func _submit_code() -> void:
 	code_text_edit.deselect()
 	_clear_result()
 	mission_drawer.close()
+	api_guide_drawer.close()
 	hint_window.hide()
 
 	# Let a manual R tween finish first, then reset any remaining pan/zoom.
@@ -1362,7 +1367,7 @@ func _on_confirmation_modal_confirmed(is_confirmed: bool) -> void:
 		_leave_level()
 	else:
 		_clear_result()
-		SceneManager.goto_level(next)
+		SceneManager.goto_level(next, true)
 
 
 func _on_retry_modal_confirmed() -> void:

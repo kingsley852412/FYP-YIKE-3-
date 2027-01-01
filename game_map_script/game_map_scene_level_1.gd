@@ -17,6 +17,43 @@
 ## null.
 extends GameMapScene
 
+## Wire-level calls player code may send in this level.
+const ALLOWED_CALLS: Array[String] = [
+	"robot.can_move",
+	"robot.move_up", "robot.move_down", "robot.move_left", "robot.move_right",
+	"robot.position", "robot.target_position", "robot.target_reached", "robot.rescue",
+]
+
+## One page per mission-useful function. The scene only exposes the basic
+## movement and rescue calls in its guide.
+const API_GUIDE: Array[Dictionary] = [
+	{
+		"signature": "robot.move_up(steps=1)",
+		"rpc": "robot.move_up",
+		"description": "Move the robot up by steps tiles. Without steps it moves one tile.",
+	},
+	{
+		"signature": "robot.move_down(steps=1)",
+		"rpc": "robot.move_down",
+		"description": "Move the robot down by steps tiles. Without steps it moves one tile.",
+	},
+	{
+		"signature": "robot.move_left(steps=1)",
+		"rpc": "robot.move_left",
+		"description": "Move the robot left by steps tiles. Without steps it moves one tile.",
+	},
+	{
+		"signature": "robot.move_right(steps=1)",
+		"rpc": "robot.move_right",
+		"description": "Move the robot right by steps tiles. Without steps it moves one tile.",
+	},
+	{
+		"signature": "robot.rescue()",
+		"rpc": "robot.rescue",
+		"description": "Rescue the target. The robot must be standing on the target's tile.",
+	},
+]
+
 ## The player-controlled robot. Handles grid-locked movement by using roadTileMapLayer.
 @onready var mc_body: mcBody = $MCBody
 

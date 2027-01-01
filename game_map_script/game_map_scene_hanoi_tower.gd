@@ -1,5 +1,21 @@
 extends GameMapScene
 
+## Wire-level calls player code may send in this level. tower.move is the only
+## action; the scene checks disk order and plays the move before replying.
+const ALLOWED_CALLS: Array[String] = [
+	"tower.move",
+]
+
+## One page per mission-useful function for the Tower of Hanoi.
+const API_GUIDE: Array[Dictionary] = [
+	{
+		"signature": "tower.move(from_pillar, to_pillar)",
+		"rpc": "tower.move",
+		"description": "Move the top disk from one pillar to another. Pillars are numbered 0 (left), 1 (middle), and 2 (right). A larger disk cannot be placed on a smaller disk.",
+		"returns": "True when the move is legal; an illegal move returns an error.",
+	},
+]
+
 @export var num_disks: int = 4
 @export var peg_x_positions: Array[float] = [200.0, 500.0, 800.0]
 

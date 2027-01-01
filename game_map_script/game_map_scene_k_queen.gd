@@ -1,5 +1,39 @@
 extends GameMapScene
 
+## Wire-level calls player code may send in this level. board.* reaches the
+## K-Queens scene directly instead of the physical robot API.
+const ALLOWED_CALLS: Array[String] = [
+	"board.place", "board.revert", "board.has_conflict", "board.submit",
+]
+
+## One page per mission-useful function for backtracking on the board.
+const API_GUIDE: Array[Dictionary] = [
+	{
+		"signature": "board.place(row, col)",
+		"rpc": "board.place",
+		"description": "Place a queen at the zero-based row and column. The new queen is highlighted when it conflicts with an existing queen.",
+		"returns": "True when the queen is placed; out-of-bounds or duplicate positions return an error.",
+	},
+	{
+		"signature": "board.has_conflict()",
+		"rpc": "board.has_conflict",
+		"description": "Check the current queens for sharing a row, a column, or a diagonal. Call it after board.place() before recursing to the next row.",
+		"returns": "True if any two placed queens attack each other; otherwise False.",
+	},
+	{
+		"signature": "board.revert()",
+		"rpc": "board.revert",
+		"description": "Remove the most recently placed queen. Use it to undo a choice after exploring that branch.",
+		"returns": "True when a queen is removed; an empty board returns an error.",
+	},
+	{
+		"signature": "board.submit()",
+		"rpc": "board.submit",
+		"description": "Submit the current placement. Exactly N non-attacking queens, one per row, are required.",
+		"returns": "True and completes the level for a valid full placement. Otherwise it returns an error.",
+	},
+]
+
 @onready var mc_body: mcBody = $MCBody
 @onready var target_body: mcBody = $TargetBody
 

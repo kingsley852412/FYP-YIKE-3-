@@ -1,8 +1,10 @@
 extends Control
-## Always-visible mission bar with a collapsible, full-width slide-down drawer.
+## Always-visible mission bar with a collapsible, full-width slide-up drawer.
 ##
 ## The bar is a normal Control hierarchy so its placeholder icon and text can
 ## later be replaced with decorative art/animation without touching this logic.
+
+signal opened
 
 @export var max_height_ratio: float = 0.45
 @export var slide_duration: float = 0.18
@@ -35,9 +37,10 @@ func set_mission(title: String, body: String) -> void:
 
 func _layout_panel() -> void:
 	_panel_height = floorf(maxf(size.y, 1.0) * max_height_ratio)
-	drawer_panel.offset_bottom = drawer_panel.offset_top + _panel_height
+	drawer_panel.offset_top = -_panel_height
+	drawer_panel.offset_bottom = 0.0
 	if not is_open and _slide_tween == null:
-		drawer_panel.position.y = -_panel_height
+		drawer_panel.position.y = size.y
 
 
 func _on_mission_bar_pressed() -> void:
@@ -55,10 +58,13 @@ func open() -> void:
 	_kill_tween()
 	drawer_panel.visible = true
 	_slide_tween = create_tween()
-	_slide_tween.tween_property(drawer_panel, "position:y", 0.0, slide_duration).set_trans(
+	_slide_tween.tween_property(
+		drawer_panel, "position:y", size.y - _panel_height, slide_duration
+	).set_trans(
 		Tween.TRANS_CUBIC
 	).set_ease(Tween.EASE_OUT)
 	_slide_tween.finished.connect(_on_slide_finished)
+	opened.emit()
 
 
 func close(animated: bool = true) -> void:
@@ -69,10 +75,12 @@ func close(animated: bool = true) -> void:
 	_kill_tween()
 	if not animated or slide_duration <= 0.0:
 		drawer_panel.visible = false
-		drawer_panel.position.y = -_panel_height
+		drawer_panel.position.y = size.y
 		return
 	_slide_tween = create_tween()
-	_slide_tween.tween_property(drawer_panel, "position:y", -_panel_height, slide_duration).set_trans(
+	_slide_tween.tween_property(
+		drawer_panel, "position:y", size.y, slide_duration
+	).set_trans(
 		Tween.TRANS_CUBIC
 	).set_ease(Tween.EASE_IN)
 	_slide_tween.finished.connect(_on_slide_finished)
@@ -91,4 +99,4 @@ func _on_slide_finished() -> void:
 
 
 func _set_chevron(opened: bool) -> void:
-	chevron.text = "▴" if opened else "▾"
+	chevron.text = "▾" if opened else "▴"

@@ -13,6 +13,41 @@ extends GameMapScene
 # ---------------------------------------------------------------------------
 # Random grid tuning — change these to adjust the generated puzzle.
 # ---------------------------------------------------------------------------
+## Wire-level calls player code may send in this level. robot.submit is the
+## only action that reaches the scene.
+const ALLOWED_CALLS: Array[String] = [
+	"robot.submit",
+]
+
+## One page per mission-useful callable. Entries without an "rpc" key are
+## Python-side queue helpers: they never animate the grid and therefore do
+## not appear in ALLOWED_CALLS.
+const API_GUIDE: Array[Dictionary] = [
+	{
+		"signature": "q.enqueue(value)",
+		"helper": true,
+		"description": "Add a value to the back of the FIFO queue q. Use len(q) to see how many values it contains. Queue operations never change the grid on screen.",
+	},
+	{
+		"signature": "q.dequeue()",
+		"helper": true,
+		"description": "Remove and return the value at the front of q. Call it only when len(q) > 0.",
+		"returns": "The oldest value in the queue.",
+	},
+	{
+		"signature": "q.front()",
+		"helper": true,
+		"description": "Read the value at the front of q without removing it.",
+		"returns": "The oldest value in the queue.",
+	},
+	{
+		"signature": "robot.submit(answer)",
+		"rpc": "robot.submit",
+		"description": "Submit one integer: the minimum number of minutes until every reachable safe cell is affected. Use -1 if some safe cell can never be reached.",
+		"returns": "True if the answer is correct and completes the level; a wrong integer fails immediately.",
+	},
+]
+
 const GRID_ROWS: int = 5
 const GRID_COLS: int = 7
 const WALL_CHANCE: float = 0.20

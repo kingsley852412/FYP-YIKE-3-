@@ -5,6 +5,60 @@
 
 extends GameMapScene
 
+## Wire-level calls player code may send in this level.
+const ALLOWED_CALLS: Array[String] = [
+	"robot.can_move",
+	"robot.move_up", "robot.move_down", "robot.move_left", "robot.move_right",
+	"robot.position", "robot.target_position", "robot.target_reached", "robot.rescue",
+]
+
+## One page per mission-useful function for planning the shortest route.
+const API_GUIDE: Array[Dictionary] = [
+	{
+		"signature": "robot.position",
+		"rpc": "robot.position",
+		"description": "Read the robot's current tile without spending a step.",
+		"returns": "An (x, y) tuple.",
+	},
+	{
+		"signature": "robot.target_position",
+		"rpc": "robot.target_position",
+		"description": "Read the target's tile without spending a step.",
+		"returns": "An (x, y) tuple.",
+	},
+	{
+		"signature": "robot.move_up(steps=1)",
+		"rpc": "robot.move_up",
+		"description": "Move up by steps tiles. Each tile moved uses one step from the minimum budget.",
+	},
+	{
+		"signature": "robot.move_down(steps=1)",
+		"rpc": "robot.move_down",
+		"description": "Move down by steps tiles. Each tile moved uses one step from the minimum budget.",
+	},
+	{
+		"signature": "robot.move_left(steps=1)",
+		"rpc": "robot.move_left",
+		"description": "Move left by steps tiles. Each tile moved uses one step from the minimum budget.",
+	},
+	{
+		"signature": "robot.move_right(steps=1)",
+		"rpc": "robot.move_right",
+		"description": "Move right by steps tiles. Each tile moved uses one step from the minimum budget.",
+	},
+	{
+		"signature": "robot.target_reached()",
+		"rpc": "robot.target_reached",
+		"description": "Check whether the robot is standing on the target tile.",
+		"returns": "True if the robot is on the target; otherwise False.",
+	},
+	{
+		"signature": "robot.rescue()",
+		"rpc": "robot.rescue",
+		"description": "Rescue the target after arriving on its tile.",
+	},
+]
+
 ## The player-controlled robot. Handles grid-locked movement by using roadTileMapLayer.
 @onready var mc_body: mcBody = $MCBody
 

@@ -1,4 +1,21 @@
 extends GameMapScene
+
+## Wire-level calls player code may send in this level. insert_coin is the
+## only action that changes the payment board.
+const ALLOWED_CALLS: Array[String] = [
+	"robot.insert_coin",
+]
+
+## One page per mission-useful function for paying the POWER FEE.
+const API_GUIDE: Array[Dictionary] = [
+	{
+		"signature": "robot.insert_coin(value)",
+		"rpc": "robot.insert_coin",
+		"description": "Offer a token from coins to pay down the remaining fee. Use the fewest tokens possible.",
+		"returns": "True if the token was accepted; False if it is larger than the amount still due. A rejected token changes nothing.",
+	},
+]
+
 ## Level 9: pay the charging terminal's POWER FEE with the fewest Charge Tokens.
 ##
 ## The level owns the whole payment state. PaymentReadout is only a plain

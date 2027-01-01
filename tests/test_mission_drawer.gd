@@ -47,7 +47,7 @@ func _run() -> void:
 	check(drawer.visible, "Mission bar is always visible")
 	check(not drawer.is_open, "drawer is closed on level entry")
 	check(not drawer.drawer_panel.visible, "drawer panel is hidden by default")
-	check(drawer.chevron.text == "▾", "closed chevron points down")
+	check(drawer.chevron.text == "▴", "closed chevron points up toward the drawer")
 	check(drawer.bar_label.text == "MISSION  •  Nearest Charging Pillar",
 		"bar shows MISSION and the current mission title")
 	check(drawer.mission_text.text == level.MISSION_TEXT[8]["body"],
@@ -63,13 +63,22 @@ func _run() -> void:
 		"level 11 mission renders array[i] literally")
 	drawer.mission_text.text = level.MISSION_TEXT[8]["body"]
 	await process_frame
-	check(drawer.mission_bar.get_global_rect().end.x < level.speed_button.get_global_rect().position.x,
-		"mission bar leaves room for the Speed button beside Exit")
-	check(drawer.mission_bar.get_global_rect().position.y < 48.0,
-		"mission bar sits inside the title row")
+	var bar_rect: Rect2 = drawer.mission_bar.get_global_rect()
+	var level_rect: Rect2 = level.get_global_rect()
+	check(level_rect.encloses(bar_rect), "mission bar sits inside the Level")
+	check(bar_rect.position.y > level.size.y - 48.0 and bar_rect.end.y > level.size.y - 48.0,
+		"mission bar sits at the bottom of the Level")
 	var expected_panel_height := floorf(level.size.y * drawer.max_height_ratio)
 	check(is_equal_approx(drawer.drawer_panel.size.y, expected_panel_height),
 		"drawer panel is about 45 percent of the Level height")
+	check(not drawer.drawer_panel.get_global_rect().intersects(level_rect),
+		"closed drawer panel is below the visible Level")
+	var drawer_style := drawer.drawer_panel.get_theme_stylebox("panel") as StyleBoxFlat
+	check(drawer_style.corner_radius_top_left > 0 and drawer_style.corner_radius_top_right > 0
+		and drawer_style.corner_radius_bottom_left == 0 and drawer_style.corner_radius_bottom_right == 0,
+		"drawer is turned upside down with rounded corners at the top")
+	check(drawer_style.border_width_top > 0 and drawer_style.border_width_bottom == 0,
+		"drawer border is on its top edge")
 
 	# ---- hint window hidden by default, toggle still works ------------------
 	check(not level.hint_window.visible, "HintWindow is hidden on level entry")
@@ -90,13 +99,16 @@ func _run() -> void:
 	# ---- open / close animation ---------------------------------------------
 	drawer.mission_bar.pressed.emit()
 	check(drawer.is_open and drawer.drawer_panel.visible, "pressing Mission bar opens drawer")
-	check(drawer.chevron.text == "▴", "open chevron points up")
+	check(drawer.chevron.text == "▾", "open chevron points down toward closing")
 	await create_timer(drawer.slide_duration + 0.12).timeout
-	check(is_equal_approx(drawer.drawer_panel.position.y, 0.0), "open drawer slides fully into view")
+	var open_top: float = level.size.y - expected_panel_height
+	check(is_equal_approx(drawer.drawer_panel.position.y, open_top), "open drawer slides up fully into view")
+	check(is_equal_approx(drawer.drawer_panel.get_global_rect().end.y, level_rect.end.y),
+		"open drawer is attached to the bottom edge")
 	check(drawer.mission_bar.visible, "Mission bar remains visible while open")
 	drawer.mission_bar.pressed.emit()
 	check(not drawer.is_open, "pressing Mission bar again starts closing")
-	check(drawer.chevron.text == "▾", "closing chevron points down")
+	check(drawer.chevron.text == "▴", "closing chevron points up")
 	await create_timer(drawer.slide_duration + 0.12).timeout
 	check(not drawer.drawer_panel.visible, "closed drawer is hidden after the slide")
 

@@ -119,9 +119,10 @@ func _run() -> void:
 	check(mission_body.contains("l2_distance(point_a, point_b)"), "mission documents the L2 distance helper signature")
 	check(mission_body.contains("l2_distance(query, sample)"), "mission shows how the query and sample fit the helper")
 	check(mission_body.contains("CORRECT PREDICTIONS"), "mission explains the simplified HUD wording")
-	check(level.DEFAULT_CODE_TEXT[22].contains("TODO") and level.DEFAULT_CODE_TEXT[22].contains("l2_distance"), "student starter is a short KNN outline that points to the helper")
-	check(level.DEFAULT_CODE_TEXT[22].split("\n").size() <= 8, "starter has no long instruction block")
-	check(not level.DEFAULT_CODE_TEXT[22].contains("robot.classify("), "API instructions live in Mission instead of crowding the editor")
+	check(mission_body.contains("previews its class and neighbours, then changes to the ground-truth colour before failing"), "mission explains the wrong-prediction feedback before failure")
+	check(level.DEFAULT_CODE_TEXT[22].contains("# write your Code here!") and level.DEFAULT_CODE_TEXT[22].contains("prediction = None"), "student starter keeps the editable KNN working slots")
+	check(level.DEFAULT_CODE_TEXT[22].split("\n").size() <= 10, "starter stays compact")
+	check(level.DEFAULT_CODE_TEXT[22].contains("robot.classify(query_index, prediction)"), "starter ends by submitting the prediction placeholder")
 	check(level.DEBUG_CODE_TEXT[22].contains("l2_distance(sample, query)"), "debug answer uses the same helper as the intended solution")
 
 	for index in range(game.samples.size()):
@@ -202,7 +203,7 @@ func _run() -> void:
 
 	# ---- Python sees only public data; every other robot method is blocked ---
 	clear_run()
-	game.execute_code("assert k == 3\nassert len(samples) == 32 and len(queries) == 8\nassert set(samples[0].keys()) == {'x', 'y', 'label'}\nassert set(queries[0].keys()) == {'x', 'y'}\nassert callable(l2_distance)\nfor action in (robot.move_right, robot.rescue, robot.sneak, robot.scan, robot.get_state):\n    try:\n        action(0, 1) if action == robot.sneak else action()\n    except RuntimeError as error:\n        assert 'Only robot.classify' in str(error)\n    else:\n        raise AssertionError('robot method was not blocked')\nprint('L2_HELPER_OK')\nprint('PUBLIC_DATA_AND_ALLOWLIST_OK')\n")
+	game.execute_code("assert k == 3\nassert len(samples) == 32 and len(queries) == 8\nassert set(samples[0].keys()) == {'x', 'y', 'label'}\nassert set(queries[0].keys()) == {'x', 'y'}\nassert callable(l2_distance)\nfor action in (robot.move_right, robot.rescue, robot.sneak, robot.scan, robot.get_state):\n    try:\n        action(0, 1) if action == robot.sneak else action()\n    except RuntimeError as error:\n        assert 'is not available in this level' in str(error)\n    else:\n        raise AssertionError('robot method was not blocked')\nprint('L2_HELPER_OK')\nprint('PUBLIC_DATA_AND_ALLOWLIST_OK')\n")
 	await wait_for_finish()
 	check(python_errors.is_empty(), "valid public data plus caught blocked-action errors finish cleanly")
 	check(python_output.contains("PUBLIC_DATA_AND_ALLOWLIST_OK") and python_output.contains("L2_HELPER_OK"), "Python received only x/y/label fields, saw only classify allowed, and can call the pure distance helper")
@@ -230,19 +231,83 @@ func _run() -> void:
 	check(game.accepted_count == 0 and not bool(game.accepted[0]) and game._query_views[0].glyph.text == "?", "Reset restores neutral queries after an accepted call")
 	check(game._query_views[0]._class_shape == -1 and game.classified_label.text == "CLASSIFIED: 0 / 8", "Reset removes accepted ring and count")
 
-	# ---- wrong prediction fails immediately, before any acceptance ----------
+	# ---- wrong prediction: predicted preview -> evidence -> truth tween -> fail -
 	clear_run()
 	var wrong_zero: int = 1 - int(game.queries[0]["prediction"])
+	var truth_zero: int = int(game.queries[0]["ground_truth"])
+	var view_zero = game._query_views[0]
 	game.execute_code("robot.classify(0, %d)" % wrong_zero)
-	await wait_for_finish()
-	check(failed and failed_message.contains("Incorrect prediction for query 0"), "wrong class emits the immediate incorrect-answer failure")
+	var wrong_feedback_seen: bool = await wait_until(func() -> bool: return game.status_message == game.STATUS_SIMULATING and game.links_layer.get_child_count() == 9, 3000)
+	check(wrong_feedback_seen and not failed and game.accepted_count == 0, "wrong class first previews the submitted class and its neighbour evidence")
+	check(view_zero._class_shape == wrong_zero and view_zero._ring_color == game._class_color(wrong_zero) and not view_zero.glyph.visible, "wrong preview uses the submitted class shape and colour, with no warning glyph yet")
+	var truth_tween_seen: bool = await wait_until(func() -> bool: return view_zero._truth_tween != null, 3000)
+	check(truth_tween_seen and not failed and game.links_layer.get_child_count() == 0, "after the evidence fades, a wrong prediction starts the truth-colour tween before failing")
+	var tween_from_color: Color = view_zero._ring_color
+	await create_timer(0.12).timeout
+	check(not failed and not view_zero._ring_color.is_equal_approx(tween_from_color) and not view_zero._ring_color.is_equal_approx(game._class_color(truth_zero)), "the ring is between submitted and truth colours while the failure is still pending")
+	check(view_zero._class_shape == wrong_zero and not view_zero.glyph.visible and view_zero._ring_color != view_zero.AMBER_COLOR, "the morph does not use the final-reveal amber ring or exclamation mark")
+	await wait_for_finish(5000)
+	check(failed and failed_message.contains("Incorrect prediction for query 0"), "after the truth-colour tween, wrong class emits the failure once")
 	check(game.status_message == game.STATUS_INCORRECT, "wrong class sets the INCORRECT state")
 	check(game.accepted_count == 0 and not bool(game.accepted[0]) and not completed, "wrong class is not accepted and never completes")
 	check(game.matches_truth == 0 and not game.truth_revealed and game.links_layer.get_child_count() == 0, "wrong class reveals nothing and leaves no transient lines")
-	check(game._query_views[0]._class_shape == -1 and game._query_views[0].glyph.visible, "wrong class leaves its query unclassified")
+	check(view_zero._class_shape == truth_zero and view_zero._ring_color.is_equal_approx(game._class_color(truth_zero)) and view_zero.glyph.text == "?", "after failing, the query ends in the truth class colour and shape with no count or reveal")
+	check(view_zero.sprite.modulate.is_equal_approx(view_zero.SURVIVOR_TINT if truth_zero == 0 else view_zero.DECOY_TINT) and not view_zero._revealed_mismatch, "the failed query also finishes with the truth-class sprite tint rather than the amber mismatch treatment")
 	game.level_reset()
 	await process_frame
 	check(game.status_message == game.STATUS_READY and game.accepted_count == 0, "Reset recovers after a wrong prediction")
+	check(view_zero._class_shape == -1 and view_zero.glyph.visible and view_zero._truth_tween == null, "Reset clears the failed prediction's truth-coloured marker")
+
+	# ---- Stop during the new truth tween cancels without a failure modal ------
+	var original_wrong_tween: float = game.wrong_prediction_tween_duration
+	game.wrong_prediction_tween_duration = 0.8
+	clear_run()
+	prediction_zero = int(game.queries[0]["prediction"])
+	game.execute_code("robot.classify(0, %d)" % (1 - prediction_zero))
+	var wrong_tween_started: bool = await wait_until(func() -> bool: return game._query_views[0]._truth_tween != null and not failed, 3000)
+	check(wrong_tween_started, "wrong class reaches its truth-colour tween before Stop is pressed")
+	game.stop_code()
+	var wrong_stop_settled: bool = await wait_until(func() -> bool: return game._active_request_ticket == -1 and game._active_query_index == -1, 3000)
+	check(wrong_stop_settled, "the interrupted wrong-prediction handler releases its request")
+	await wait_for_finish()
+	check(game.status_message == game.STATUS_READY and game.accepted_count == 0 and not failed and not completed, "Stop mid-tween is not a wrong answer or a completion")
+	check(game._query_views[0]._class_shape == -1 and game._query_views[0].glyph.visible and game._query_views[0]._truth_tween == null, "Stop cancels the colour morph and restores the unknown query")
+	game.wrong_prediction_tween_duration = original_wrong_tween
+
+	# ---- Reset during a wrong tween cannot spoil the next run's request -------
+	game.wrong_prediction_tween_duration = 0.6
+	clear_run()
+	prediction_zero = int(game.queries[0]["prediction"])
+	game.execute_code("robot.classify(0, %d)" % (1 - prediction_zero))
+	var reset_tween_started: bool = await wait_until(func() -> bool: return game._query_views[0]._truth_tween != null, 3000)
+	check(reset_tween_started, "wrong class reaches its tween before Reset starts a fresh attempt")
+	game.level_reset()
+	await process_frame
+	clear_run()
+	var fresh_prediction: int = int(game.queries[0]["prediction"])
+	game.execute_code("robot.classify(0, %d)" % fresh_prediction)
+	var fresh_accepted: bool = await wait_until(func() -> bool: return game.accepted_count == 1 and game.status_message == game.STATUS_READY, 4000)
+	check(fresh_accepted and not failed and not completed, "the old wrong-prediction timer cannot fail or clear the next accepted run")
+	check(bool(game.accepted[0]) and game._query_views[0]._class_shape == fresh_prediction and game._active_request_ticket == -1, "the fresh accepted marker survives the stale wrong-prediction coroutine")
+	check(game.correct_predictions_label.text == "CORRECT PREDICTIONS: — / 8" and not game.truth_revealed, "the fresh accepted run keeps the truth hidden")
+	game.wrong_prediction_tween_duration = original_wrong_tween
+	game.level_reset()
+	await process_frame
+
+	# ---- Submitting truth on the special query is still a wrong KNN vote ------
+	clear_run()
+	var special_wrong: int = 1 - int(game.queries[7]["prediction"])
+	check(special_wrong == int(game.queries[7]["ground_truth"]) and special_wrong == 0, "the special query's wrong KNN submission is already truth-coloured")
+	game.execute_code("robot.classify(7, %d)" % special_wrong)
+	var special_pulse_seen: bool = await wait_until(func() -> bool: return game.status_message == game.STATUS_SIMULATING and game.links_layer.get_child_count() == 0 and game._query_views[7]._tween != null, 3000)
+	check(special_pulse_seen and game._query_views[7]._truth_tween == null and not failed and game.accepted_count == 0, "the already-truth-coloured special query pulses instead of morphing, and is not accepted")
+	await wait_for_finish(5000)
+	check(failed and failed_message.contains("Incorrect prediction for query 7") and game.status_message == game.STATUS_INCORRECT, "the special query still fails when the submission disagrees with KNN even though it matches hidden truth")
+	check(game._query_views[7]._class_shape == 0 and game._query_views[7]._ring_color.is_equal_approx(game.SURVIVOR_COLOR) and not game._query_views[7]._revealed_mismatch and not game._query_views[7].glyph.visible, "the failed special submission keeps its survivor colour without the final-reveal exclamation marker")
+	check(game.accepted_count == 0 and not completed and not game.truth_revealed, "the special wrong submission does not count or reveal truth")
+	game.level_reset()
+	await process_frame
+	clear_run()
 
 	# ---- Stop mid-vote: nothing is committed and the marker is restored ------
 	var original_vote_hold: float = game.vote_hold_duration

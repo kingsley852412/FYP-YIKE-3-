@@ -55,6 +55,7 @@ var robot_api = preload("res://game_api/robot_api.gd").new()
 func _ready() -> void:
 	AudioManager.play_music("level1_bgm")
 	compiler = Compiler.new()
+	compiler.call_validator = Callable(self, "_is_call_allowed")
 	add_child(compiler)
 	compiler.running_changed.connect(execution_state_changed.emit)
 	compiler.output_received.connect(code_output.emit)
@@ -110,6 +111,16 @@ func execute_code(code_text: String) -> void:
 
 func stop_code() -> void:
 	compiler.cancel()
+
+## Whether player code in this level may send [param method] to its scene.
+## Each concrete level declares ALLOWED_CALLS in its own script.
+func _is_call_allowed(method: String) -> bool:
+	return method in get_script().get_script_constant_map().get("ALLOWED_CALLS", [])
+
+## The player-facing functions documented in this level's API Guide drawer.
+## Entries without an "rpc" key are Python helpers that need no scene call.
+func get_api_guide() -> Array:
+	return get_script().get_script_constant_map().get("API_GUIDE", [])
 
 ## increase [member current_hint_index] and displays the next hint in [member HintLabel].
 ## Requires [member HintLabel] to be set via [method setup].

@@ -3,6 +3,43 @@
 ## This is for tutorial of variable/arithmetics programming
 extends GameMapScene
 
+## Wire-level calls player code may send in this level.
+const ALLOWED_CALLS: Array[String] = [
+	"robot.can_move",
+	"robot.move_up", "robot.move_down", "robot.move_left", "robot.move_right",
+	"robot.position", "robot.target_position", "robot.target_reached", "robot.rescue",
+]
+
+## One page per mission-useful function. Numbers only change how many tiles
+## these commands move; the available operations are the same as First Rescue.
+const API_GUIDE: Array[Dictionary] = [
+	{
+		"signature": "robot.move_up(steps=1)",
+		"rpc": "robot.move_up",
+		"description": "Move up by steps tiles. The step count can be a variable or an arithmetic expression.",
+	},
+	{
+		"signature": "robot.move_down(steps=1)",
+		"rpc": "robot.move_down",
+		"description": "Move down by steps tiles. The step count can be a variable or an arithmetic expression.",
+	},
+	{
+		"signature": "robot.move_left(steps=1)",
+		"rpc": "robot.move_left",
+		"description": "Move left by steps tiles. The step count can be a variable or an arithmetic expression.",
+	},
+	{
+		"signature": "robot.move_right(steps=1)",
+		"rpc": "robot.move_right",
+		"description": "Move right by steps tiles. The step count can be a variable or an arithmetic expression.",
+	},
+	{
+		"signature": "robot.rescue()",
+		"rpc": "robot.rescue",
+		"description": "Rescue the target after reaching its tile with the planned movement.",
+	},
+]
+
 ## The player-controlled robot. Handles grid-locked movement by using roadTileMapLayer.
 @onready var mc_body: mcBody = $MCBody
 

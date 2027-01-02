@@ -1,5 +1,52 @@
 extends GameMapScene
 
+## Wire-level calls player code may send in this level. Each accepted move is
+## one turn; the enemy acts after a successful robot move.
+const ALLOWED_CALLS: Array[String] = [
+	"robot.get_state", "robot.scan",
+	"robot.move_up", "robot.move_down", "robot.move_left", "robot.move_right",
+]
+
+## One page per mission-useful call for reading the turn and choosing a move.
+const API_GUIDE: Array[Dictionary] = [
+	{
+		"signature": "robot.get_state()",
+		"rpc": "robot.get_state",
+		"description": "Read the whole battle state: position and enemy_position as [x, y]; walkable_cells; power_items; power; power_required; can_defeat_enemy; and turn. The enemy takes its next move after each successful robot move, so call get_state() again before choosing the next step.",
+		"returns": "A dictionary describing the robot, enemy and remaining Power Chips.",
+	},
+	{
+		"signature": "robot.scan()",
+		"rpc": "robot.scan",
+		"description": "Inspect the current cell and its four neighbours. Returns position [x, y] and the names of the current, up, down, left and right cells. A cell name is wall, floor, power or enemy.",
+		"returns": "A dictionary describing the local surroundings.",
+	},
+	{
+		"signature": "robot.move_up()",
+		"rpc": "robot.move_up",
+		"description": "Attempt exactly one cell up. A blocked move returns False and does not let the enemy act; a successful move gives the enemy one turn.",
+		"returns": "True if the robot entered the neighbouring cell; otherwise False.",
+	},
+	{
+		"signature": "robot.move_down()",
+		"rpc": "robot.move_down",
+		"description": "Attempt exactly one cell down. A blocked move returns False and does not let the enemy act; a successful move gives the enemy one turn.",
+		"returns": "True if the robot entered the neighbouring cell; otherwise False.",
+	},
+	{
+		"signature": "robot.move_left()",
+		"rpc": "robot.move_left",
+		"description": "Attempt exactly one cell left. A blocked move returns False and does not let the enemy act; a successful move gives the enemy one turn.",
+		"returns": "True if the robot entered the neighbouring cell; otherwise False.",
+	},
+	{
+		"signature": "robot.move_right()",
+		"rpc": "robot.move_right",
+		"description": "Attempt exactly one cell right. A blocked move returns False and does not let the enemy act; a successful move gives the enemy one turn.",
+		"returns": "True if the robot entered the neighbouring cell; otherwise False.",
+	},
+]
+
 @onready var road_tiles: TileMapLayer = $RoadTileMapLayer
 
 @onready var mc_body: mcBody = $MCBody

@@ -98,8 +98,8 @@ func test_menu() -> void:
 	for n in range(1, 31):
 		var button := current_scene.find_child("LevelButton%d" % n, true, false)
 		check((button != null) == Catalog.LEVELS.has(n), "menu matches catalog %d" % n)
-	check(Catalog.next_after(17) == 18 and Catalog.next_after(21) == 22, "campaign follows the final order")
-	check(Catalog.next_after(22) == 0, "final mission has no next level")
+	check(Catalog.next_after(17) == 18 and Catalog.next_after(21) == 22 and Catalog.next_after(22) == 23, "campaign follows the final order")
+	check(Catalog.next_after(23) == 0, "final mission has no next level")
 	manager.goto_level(99)
 	check(not manager.is_transitioning and manager.selected_level == 1, "invalid level ignored")
 	menu._show_page(1)
@@ -258,6 +258,14 @@ func _run() -> void:
 				await run_code(level.DEBUG_CODE_TEXT[22])
 				await create_timer(1.3).timeout
 				check(wins == 1, "Nearest Echoes solved")
+				check(level.confirm_modal.visible, "Nearest Echoes completion offers the next mission")
+				level.confirm_modal.confirm_button.pressed.emit()
+				await manager.scene_changed
+				check(manager.selected_level == 23 and current_scene.game_map_scene != null, "Next loads Probability Bucket")
+			23:
+				await run_code(level.DEBUG_CODE_TEXT[23])
+				await create_timer(1.3).timeout
+				check(wins == 1 and losses == 0, "Probability Bucket solved by Naive Bayes")
 				check(level.confirm_modal.visible and level.confirm_modal.confirm_button.text == "Level Select", "final action clearly labelled")
 				level.confirm_modal.confirm_button.pressed.emit()
 				await manager.scene_changed

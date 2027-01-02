@@ -33,6 +33,9 @@ var _output := PackedByteArray()
 var _printed := 0
 var _requests := 0
 var _pending_id := 0
+## Optional per-level policy for player-code calls. When unset (for example in
+## standalone runner tests), the runner forwards every call to its listeners.
+var call_validator: Callable
 
 var _init_data: Dictionary = {}   # NEW variable for transferring Godot data to Python
 
@@ -185,6 +188,14 @@ func _handle_message(message: Dictionary) -> void:
 				_fail("Invalid game API arguments.")
 				return
 			_pending_id = _requests
+			if call_validator.is_valid() and not call_validator.call(message["method"]):
+				_pending_id = 0
+				_queue({
+					"type": "result",
+					"id": _requests,
+					"error": "%s is not available in this level." % message["method"],
+				})
+				return
 			call_requested.emit(message["method"], message["args"], _pending_id, generation)
 		"output":
 			var content := str(message.get("text", ""))

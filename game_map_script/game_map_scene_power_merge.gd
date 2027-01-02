@@ -10,6 +10,35 @@ extends GameMapScene
 ## updates gameplay state and lets Python continue. Heap operations never cause
 ## animations or state changes on this side.
 
+## Wire-level calls player code may send in this level. robot.merge is the
+## only action that changes cells.
+const ALLOWED_CALLS: Array[String] = [
+	"robot.merge",
+]
+
+## One page per mission-useful callable. Entries without an "rpc" key are
+## Python-side helpers: they change only power_heap in player code and never
+## appear in ALLOWED_CALLS or animate the board.
+const API_GUIDE: Array[Dictionary] = [
+	{
+		"signature": "robot.merge(power_a, power_b)",
+		"rpc": "robot.merge",
+		"description": "Fuse two power cells currently on the board. Their values must match the two arguments. After the animation, the two cells become one cell with power_a + power_b and the total cost increases by that sum.",
+		"returns": "The new power, power_a + power_b. Invalid pairs return an error; spending more than the minimum possible total fails.",
+	},
+	{
+		"signature": "power_heap.pop()",
+		"helper": true,
+		"description": "Remove and return the smallest power in your Python-side min-heap. Use len(power_heap) to see how many values it contains.",
+		"returns": "The smallest power as an integer.",
+	},
+	{
+		"signature": "power_heap.push(value)",
+		"helper": true,
+		"description": "Add a positive whole number to your Python-side min-heap. Push the power returned by robot.merge() back into the heap after each merge.",
+	},
+]
+
 const POWER_CELL_SCENE = preload("res://power_cell.tscn")
 
 const MIN_CELL_COUNT: int = 8

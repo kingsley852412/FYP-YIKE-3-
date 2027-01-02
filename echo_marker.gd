@@ -25,6 +25,12 @@ const DECOY_TINT := Color(1.0, 0.42, 0.90, 1.0)
 
 var _rest_scale: Vector2 = Vector2.ONE
 var _tween: Tween
+var _truth_tween: Tween
+var _truth_from_color: Color = Color.TRANSPARENT
+var _truth_to_color: Color = Color.TRANSPARENT
+var _truth_from_tint: Color = Color.WHITE
+var _truth_to_tint: Color = Color.WHITE
+var _truth_target_class: int = 0
 var _ring_color: Color = Color.TRANSPARENT
 ## 0 = circle, 1 = diamond, -1 = still unknown (dashed neutral ring).
 var _class_shape: int = -1
@@ -108,10 +114,71 @@ func show_revealed_truth(truth_class: int, was_wrong: bool) -> void:
 	queue_redraw()
 
 
+## Wrong-submission feedback only: keep the predicted look while the neighbour
+## evidence appears, then morph its colours to the actual ground-truth class.
+## The marker adopts that class's full shape/tint at the end of the morph.
+func tween_to_truth(truth_class: int, duration: float) -> void:
+	_kill_pulse_tween()
+	if _truth_tween != null and _truth_tween.is_valid():
+		_truth_tween.kill()
+	_truth_tween = null
+	visible = true
+	_is_query = true
+	_revealed_mismatch = false
+	glyph.visible = false
+	_truth_target_class = truth_class
+	_truth_to_color = SURVIVOR_COLOR if truth_class == 0 else DECOY_COLOR
+	_truth_to_tint = SURVIVOR_TINT if truth_class == 0 else DECOY_TINT
+	_truth_from_color = _ring_color
+	_truth_from_tint = sprite.modulate
+	# On the special query a wrong KNN submission can already show the truth.
+	# There is no colour change to morph, so give it the same-scale pulse.
+	if _ring_color.is_equal_approx(_truth_to_color) and sprite.modulate.is_equal_approx(_truth_to_tint):
+		_finish_truth_transition()
+		pulse(duration)
+		return
+	if duration <= 0.0:
+		_finish_truth_transition()
+		return
+	var running := create_tween()
+	_truth_tween = running
+	running.tween_method(_apply_truth_transition, 0.0, 1.0, duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	running.finished.connect(func() -> void:
+		if _truth_tween == running:
+			_truth_tween = null
+			_finish_truth_transition()
+	)
+
+
+func _apply_truth_transition(progress: float) -> void:
+	_ring_color = _truth_from_color.lerp(_truth_to_color, progress)
+	if sprite.visible:
+		sprite.modulate = _truth_from_tint.lerp(_truth_to_tint, progress)
+	queue_redraw()
+
+
+func _finish_truth_transition() -> void:
+	_ring_color = _truth_to_color
+	sprite.modulate = _truth_to_tint
+	_class_shape = _truth_target_class
+	_revealed_mismatch = false
+	glyph.visible = false
+	queue_redraw()
+
+
+## Called by the level when the scaled morph timer ends. It is idempotent, so
+## it is safe if the tween happened to finish first.
+func finish_truth_tween() -> void:
+	if _truth_tween != null:
+		if _truth_tween.is_valid():
+			_truth_tween.kill()
+		_truth_tween = null
+	_finish_truth_transition()
+
+
 ## Small scale pop used when a prediction is accepted or truth is revealed.
 func pulse(duration: float) -> void:
-	_kill_tween()
-	scale = _rest_scale
+	_kill_pulse_tween()
 	if duration <= 0.0:
 		return
 	scale = _rest_scale * 0.84
@@ -130,11 +197,18 @@ func cancel_pulse() -> void:
 	_kill_tween()
 
 
-func _kill_tween() -> void:
+func _kill_pulse_tween() -> void:
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
 	_tween = null
 	scale = _rest_scale
+
+
+func _kill_tween() -> void:
+	_kill_pulse_tween()
+	if _truth_tween != null and _truth_tween.is_valid():
+		_truth_tween.kill()
+	_truth_tween = null
 
 
 func _show_sprite(class_id: int) -> void:

@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://pfs13pwr6hak" path="res://ui/player_code_edit.gd" id="3_code_editor"]
 [ext_resource type="PackedScene" uid="uid://du7kuqbxcjb63" path="res://retry_modal.tscn" id="4_0b4ue"]
 [ext_resource type="PackedScene" path="res://ui/mission_drawer.tscn" id="5_mission"]
+[ext_resource type="PackedScene" path="res://ui/api_guide_drawer.tscn" id="6_api_guide"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_5xgho"]
 bg_color = Color(0.48773485, 0.61558396, 0.73970956, 1)
@@ -244,7 +245,7 @@ grow_horizontal = 0
 grow_vertical = 0
 mouse_default_cursor_shape = 12
 
-[node name="TopLeftResizeHandle" type="Control" parent="CodeWindow"]
+[node name="TopLeftResizeHandle" type="Control" parent="CodeWindow" unique_id=1869454456]
 custom_minimum_size = Vector2(16, 16)
 layout_mode = 1
 anchors_preset = 0
@@ -252,7 +253,7 @@ offset_right = 16.0
 offset_bottom = 16.0
 mouse_default_cursor_shape = 12
 
-[node name="BottomLeftResizeHandle" type="Control" parent="CodeWindow"]
+[node name="BottomLeftResizeHandle" type="Control" parent="CodeWindow" unique_id=125527929]
 custom_minimum_size = Vector2(16, 16)
 layout_mode = 1
 anchors_preset = 2
@@ -333,7 +334,7 @@ grow_horizontal = 0
 grow_vertical = 0
 mouse_default_cursor_shape = 12
 
-[node name="TopLeftResizeHandle" type="Control" parent="OutputWindow"]
+[node name="TopLeftResizeHandle" type="Control" parent="OutputWindow" unique_id=1366425327]
 custom_minimum_size = Vector2(16, 16)
 layout_mode = 1
 anchors_preset = 0
@@ -341,7 +342,7 @@ offset_right = 16.0
 offset_bottom = 16.0
 mouse_default_cursor_shape = 12
 
-[node name="BottomLeftResizeHandle" type="Control" parent="OutputWindow"]
+[node name="BottomLeftResizeHandle" type="Control" parent="OutputWindow" unique_id=2076481282]
 custom_minimum_size = Vector2(16, 16)
 layout_mode = 1
 anchors_preset = 2
@@ -397,15 +398,21 @@ grow_horizontal = 2
 grow_vertical = 2
 text = "Hints Window"
 
+[node name="HintButton" type="Button" parent="HintWindow/CodeWindowPanelContainer/VBoxContainer/HBoxContainer" unique_id=653851468]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 8
+text = "Hint"
+
 [node name="CloseButton" type="Button" parent="HintWindow/CodeWindowPanelContainer/VBoxContainer/HBoxContainer" unique_id=199480308]
 layout_mode = 2
 text = "   X   "
 
-[node name="HintRow" type="HBoxContainer" parent="HintWindow/CodeWindowPanelContainer/VBoxContainer"]
+[node name="HintRow" type="HBoxContainer" parent="HintWindow/CodeWindowPanelContainer/VBoxContainer" unique_id=85444004]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="HintScroll" type="ScrollContainer" parent="HintWindow/CodeWindowPanelContainer/VBoxContainer/HintRow"]
+[node name="HintScroll" type="ScrollContainer" parent="HintWindow/CodeWindowPanelContainer/VBoxContainer/HintRow" unique_id=430596127]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -415,14 +422,9 @@ horizontal_scroll_mode = 0
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 3
 theme_override_styles/normal = SubResource("StyleBoxFlat_u52ul")
 autowrap_mode = 3
-
-[node name="HintButton" type="Button" parent="HintWindow/CodeWindowPanelContainer/VBoxContainer/HintRow" unique_id=653851468]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 8
-text = "Hint"
 
 [node name="ResizeHandle" type="Control" parent="HintWindow" unique_id=2028905611]
 custom_minimum_size = Vector2(16, 16)
@@ -438,7 +440,7 @@ grow_horizontal = 0
 grow_vertical = 0
 mouse_default_cursor_shape = 12
 
-[node name="TopLeftResizeHandle" type="Control" parent="HintWindow"]
+[node name="TopLeftResizeHandle" type="Control" parent="HintWindow" unique_id=1456572297]
 custom_minimum_size = Vector2(16, 16)
 layout_mode = 1
 anchors_preset = 0
@@ -446,7 +448,7 @@ offset_right = 16.0
 offset_bottom = 16.0
 mouse_default_cursor_shape = 12
 
-[node name="BottomLeftResizeHandle" type="Control" parent="HintWindow"]
+[node name="BottomLeftResizeHandle" type="Control" parent="HintWindow" unique_id=1860502865]
 custom_minimum_size = Vector2(16, 16)
 layout_mode = 1
 anchors_preset = 2
@@ -457,7 +459,12 @@ offset_right = 16.0
 grow_vertical = 0
 mouse_default_cursor_shape = 11
 
-[node name="MissionDrawer" parent="." instance=ExtResource("5_mission")]
+[node name="MissionDrawer" parent="." unique_id=423468661 instance=ExtResource("5_mission")]
 unique_name_in_owner = true
+layout_mode = 1
+
+[node name="ApiGuideDrawer" parent="." unique_id=1211116001 instance=ExtResource("6_api_guide")]
+unique_name_in_owner = true
+layout_mode = 1
 
 [connection signal="pressed" from="VBoxContainer/HBoxContainer2/ExitButton" to="." method="_on_exit_button_pressed"]

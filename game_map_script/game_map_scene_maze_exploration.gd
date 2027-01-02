@@ -1,5 +1,71 @@
 extends GameMapScene
 
+## Wire-level calls player code may send in this level. Long-distance goto and
+## rescue are intentionally absent: the maze is explored one local cell at a time.
+const ALLOWED_CALLS: Array[String] = [
+	"robot.scan", "robot.position", "robot.can_move",
+	"robot.items_remaining", "robot.exit_unlocked",
+	"robot.move_up", "robot.move_down", "robot.move_left", "robot.move_right",
+]
+
+## One page per mission-useful call for exploring and escaping the maze.
+const API_GUIDE: Array[Dictionary] = [
+	{
+		"signature": "robot.scan()",
+		"rpc": "robot.scan",
+		"description": "Inspect the robot's current cell and its four neighbours. Returns a dictionary with position [x, y]; current, up, down, left and right cell names; items_remaining; and exit_unlocked. A cell name is wall, floor, item or exit.",
+		"returns": "A dictionary describing the local surroundings.",
+	},
+	{
+		"signature": "robot.position",
+		"rpc": "robot.position",
+		"description": "Read the robot's current grid coordinates without moving or collecting anything.",
+		"returns": "A tuple (x, y).",
+	},
+	{
+		"signature": "robot.can_move(direction)",
+		"rpc": "robot.can_move",
+		"description": "Check whether the robot can enter the neighbouring cell in direction: \"up\", \"down\", \"left\" or \"right\".",
+		"returns": "True if that neighbouring cell is walkable; otherwise False.",
+	},
+	{
+		"signature": "robot.move_up()",
+		"rpc": "robot.move_up",
+		"description": "Move exactly one cell up. Entering a cell collects a Data Fragment automatically.",
+		"returns": "True if the robot moved; False if a wall blocked it.",
+	},
+	{
+		"signature": "robot.move_down()",
+		"rpc": "robot.move_down",
+		"description": "Move exactly one cell down. Entering a cell collects a Data Fragment automatically.",
+		"returns": "True if the robot moved; False if a wall blocked it.",
+	},
+	{
+		"signature": "robot.move_left()",
+		"rpc": "robot.move_left",
+		"description": "Move exactly one cell left. Entering a cell collects a Data Fragment automatically.",
+		"returns": "True if the robot moved; False if a wall blocked it.",
+	},
+	{
+		"signature": "robot.move_right()",
+		"rpc": "robot.move_right",
+		"description": "Move exactly one cell right. Entering a cell collects a Data Fragment automatically.",
+		"returns": "True if the robot moved; False if a wall blocked it.",
+	},
+	{
+		"signature": "robot.items_remaining",
+		"rpc": "robot.items_remaining",
+		"description": "Read how many Data Fragments are still uncollected.",
+		"returns": "The number of remaining items as an integer.",
+	},
+	{
+		"signature": "robot.exit_unlocked",
+		"rpc": "robot.exit_unlocked",
+		"description": "Check whether enough Data Fragments have been collected. Once it is True, return to the starting cell, now marked exit in robot.scan(), to finish.",
+		"returns": "True if the exit is unlocked; otherwise False.",
+	},
+]
+
 ## The player-controlled robot. Handles grid-locked movement by using roadTileMapLayer.
 @onready var mc_body: mcBody = $MCBody
 

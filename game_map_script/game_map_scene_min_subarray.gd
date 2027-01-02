@@ -1,5 +1,30 @@
 extends GameMapSceneSearchSort
 
+## Wire-level calls player code may send in this level. The movement and status
+## calls are inherited tools; robot.position, the move calls, _wait, and
+## array.__getitem__ are also used internally when player code reads array[i].
+const ALLOWED_CALLS: Array[String] = [
+	"robot.can_move", "robot.position", "robot.target_position", "robot.target_reached",
+	"robot.move_up", "robot.move_down", "robot.move_left", "robot.move_right",
+	"_wait", "array.__getitem__", "robot.breakthrough",
+]
+
+## One page per mission-useful function for breaking the four walls.
+const API_GUIDE: Array[Dictionary] = [
+	{
+		"signature": "array[i]",
+		"rpc": "array.__getitem__",
+		"description": "Read the value at index i. The robot walks to that element and reveals it; one array read is counted. Values may be negative.",
+		"returns": "The number stored at index i.",
+	},
+	{
+		"signature": "robot.breakthrough(start_index, end_index)",
+		"rpc": "robot.breakthrough",
+		"description": "Attack one wall with an inclusive index range start_index through end_index. The range must stay inside that wall and its sum must equal the wall's minimum contiguous-subarray sum. Each wall can be broken once.",
+		"returns": "True when the attack matches that wall's minimum sum and breaks it. A wrong sum misses and ends the run.",
+	},
+]
+
 # how many walls does the player need to break?
 const NUMEBR_OF_COLUMNS: int = 4
 # what is the x coordinate of the right-most column? (the last wall to be broke)

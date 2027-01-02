@@ -1,4 +1,21 @@
 extends GameMapScene
+
+## Wire-level calls player code may send in this level. sneak is the single
+## attempt that crosses the bridge; its schedule is checked on the game side.
+const ALLOWED_CALLS: Array[String] = [
+	"robot.sneak",
+]
+
+## One page per mission-useful function for crossing during the longest sleep.
+const API_GUIDE: Array[Dictionary] = [
+	{
+		"signature": "robot.sneak(start, length)",
+		"rpc": "robot.sneak",
+		"description": "Cross during one consecutive asleep window beginning at timestep start and covering length timesteps. The window includes start but not start + length. Only one attempt is allowed per run.",
+		"returns": "True if this is the unique longest asleep window; False if the mushroom wakes or the window is too short.",
+	},
+]
+
 ## Level 10 boss: sneak past the giant mushroom during its longest sleep.
 ##
 ## Godot owns the truthful awake schedule. The same list is sent to Python as a

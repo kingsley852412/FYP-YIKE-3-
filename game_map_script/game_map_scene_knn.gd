@@ -1,4 +1,27 @@
 extends GameMapScene
+
+## Wire-level calls player code may send in this level. robot.classify is the
+## only game action; l2_distance is a Python-side helper that sends no RPC.
+const ALLOWED_CALLS: Array[String] = [
+	"robot.classify",
+]
+
+## One page per mission-useful callable for the KNN classifier.
+const API_GUIDE: Array[Dictionary] = [
+	{
+		"signature": "l2_distance(point_a, point_b)",
+		"helper": true,
+		"description": "Calculate the Euclidean distance between two point dictionaries with numeric x and y keys. For example, l2_distance(query, sample). This helper is local to Python and does not move anything or reveal data.",
+		"returns": "A float: sqrt((x2 - x1)^2 + (y2 - y1)^2).",
+	},
+	{
+		"signature": "robot.classify(query_index, prediction_class)",
+		"rpc": "robot.classify",
+		"description": "Vote for query query_index (0 through 7): prediction_class is 0 for survivor echo or 1 for corrupted decoy. Find its 3 nearest labelled samples and choose the class with more votes. A wrong prediction previews that class and its neighbours, then changes to the ground-truth colour before ending the run. An invalid or duplicate call returns an error and does not count. Eight accepted predictions reveal the truth.",
+		"returns": "True when the prediction is accepted.",
+	},
+]
+
 ## Level 22 — Nearest Echoes (K-Nearest Neighbours classification).
 ##
 ## The level owns the labelled samples, the shuffled query list, the KNN
@@ -57,6 +80,8 @@ const DECOY_COLOR := Color(0.97, 0.43, 0.86, 1.0)
 @export var marker_pulse_duration: float = 0.28
 ## Delay between revealing the truth of each query.
 @export var reveal_step_duration: float = 0.18
+## Colour morph from a wrong submitted class to the ground-truth class.
+@export var wrong_prediction_tween_duration: float = 0.35
 
 @onready var road: TileMapLayer = $RoadTileMapLayer
 @onready var markers_layer: Node2D = $MarkersLayer
@@ -476,13 +501,6 @@ func _handle_classify(args: Array, ticket: int) -> Dictionary:
 
 	var query: Dictionary = queries[query_index]
 	var expected_prediction: int = int(query["prediction"])
-	if prediction != expected_prediction:
-		var fail_message := "Incorrect prediction for query %d. Vote using its %d nearest samples." % [query_index, k]
-		_set_status(STATUS_INCORRECT)
-		level_failed.emit(fail_message)
-		stop_code()
-		return {"error": fail_message}
-
 	_active_request_ticket = ticket
 	_active_query_index = query_index
 	_set_status(STATUS_SIMULATING)
@@ -500,6 +518,29 @@ func _handle_classify(args: Array, ticket: int) -> Dictionary:
 	# The reply may be stale if the worker was cancelled during the final timer.
 	if not compiler.is_running or ticket != compiler.generation:
 		return {"error": "Evaluation was interrupted."}
+
+	# A valid but wrong prediction first gets the same neighbour feedback as
+	# an accepted one, then visibly settles on the actual ground truth before
+	# the failure modal. Nothing is counted as accepted on this path.
+	if prediction != expected_prediction:
+		var truth_class: int = int(query["ground_truth"])
+		var truth_tween_finished: bool = await play_wrong_prediction_truth(query_index, truth_class)
+		if not truth_tween_finished:
+			if _owns_request(ticket, query_index):
+				_query_views[query_index].show_unknown_query()
+				_active_query_index = -1
+				_active_request_ticket = -1
+			return {"error": "Evaluation was interrupted."}
+		if not compiler.is_running or ticket != compiler.generation:
+			return {"error": "Evaluation was interrupted."}
+		var fail_message := "Incorrect prediction for query %d. Vote using its %d nearest samples." % [query_index, k]
+		_set_status(STATUS_INCORRECT)
+		_active_query_index = -1
+		_active_request_ticket = -1
+		level_failed.emit(fail_message)
+		stop_code()
+		return {"error": fail_message}
+
 	accepted[query_index] = true
 	accepted_count += 1
 	_query_views[query_index].show_prediction(prediction)
@@ -572,6 +613,22 @@ func play_classification_feedback(query_index: int, prediction: int) -> bool:
 	if not _is_animation_current(animation_token):
 		return false
 	_clear_link_nodes()
+	return true
+
+
+## Wrong-prediction continuation: morph the query to its ground-truth class
+## and wait for that tween before the caller raises the failure modal.
+func play_wrong_prediction_truth(query_index: int, truth_class: int) -> bool:
+	var animation_token: int = _animation_serial
+	var duration: float = GameSpeed.get_scaled_duration(wrong_prediction_tween_duration)
+	_query_views[query_index].tween_to_truth(truth_class, duration)
+	if duration > 0.0:
+		await get_tree().create_timer(duration).timeout
+	else:
+		await get_tree().process_frame
+	if not _is_animation_current(animation_token):
+		return false
+	_query_views[query_index].finish_truth_tween()
 	return true
 
 

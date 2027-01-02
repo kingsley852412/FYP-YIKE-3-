@@ -1,0 +1,18 @@
+[gd_scene load_steps=4 format=4]
+
+[ext_resource type="Script" path="res://power_cell.gd" id="1_script"]
+[ext_resource type="SpriteFrames" path="res://asset/human_sprite_frames.tres" id="2_sprite"]
+[ext_resource type="PackedScene" path="res://number_tag.tscn" id="3_tag"]
+
+[node name="PowerCell" type="Node2D"]
+scale = Vector2(4, 4)
+script = ExtResource("1_script")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+position = Vector2(0, 2)
+sprite_frames = ExtResource("2_sprite")
+autoplay = "default"
+
+[node name="NumberTag" parent="." instance=ExtResource("3_tag")]
+position = Vector2(-4.25, 2.75)
+scale = Vector2(0.07, 0.07)

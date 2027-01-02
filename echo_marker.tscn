@@ -1,0 +1,27 @@
+[gd_scene load_steps=3 format=4]
+
+[ext_resource type="Script" path="res://echo_marker.gd" id="1_marker"]
+[ext_resource type="SpriteFrames" path="res://asset/human_sprite_frames.tres" id="2_human"]
+
+[node name="EchoMarker" type="Node2D"]
+script = ExtResource("1_marker")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+position = Vector2(0, 1)
+scale = Vector2(1.45, 1.45)
+sprite_frames = ExtResource("2_human")
+autoplay = "default"
+
+[node name="GlyphLabel" type="Label" parent="."]
+offset_left = -11.0
+offset_top = -12.0
+offset_right = 11.0
+offset_bottom = 14.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.82, 0.88, 0.94, 1)
+theme_override_colors/font_outline_color = Color(0.035, 0.07, 0.105, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 18
+text = "?"
+horizontal_alignment = 1
+vertical_alignment = 1

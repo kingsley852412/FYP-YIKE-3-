@@ -1,0 +1,6 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://asset/board_scale2x.gdshader" id="1_scale"]
+
+[resource]
+shader = ExtResource("1_scale")

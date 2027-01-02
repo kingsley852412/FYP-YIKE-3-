@@ -5,7 +5,20 @@ Programming Game about basic programming/AI/Data analysis
 
 Players submit basic Python code and call the provided `robot` object. Each
 submission runs in a fresh CPython worker process; players do not need any
-third-party package. Imports are rejected.
+third-party package. Imports are rejected. Calling the built-in `sorted()`
+raises a `RuntimeError` with a hint about manual sorting.
+
+## Playing the campaign
+
+The level picker and Next Level share the mission IDs in `level_catalog.gd`.
+The playable sequence is 1–17, 20, 21. After 21 the player returns to Hard.
+To add a level, register its scene and script in the catalog and add its
+mission and starter to `level.gd`. Leave unreleased IDs out of the catalog.
+
+Submit and Retry restart the displayed puzzle and keep the player's source.
+Reset rerolls randomized puzzles. Reset Code restores the provided starter.
+The maze always runs the code visible in the editor. On levels 11 and 12,
+copying, printing and searching the array count towards the read limit.
 
 ## Player code editor
 
@@ -19,8 +32,19 @@ level's example; editing remains disabled while player code is running.
 To verify editing behavior and the Python integration:
 
 ```text
+godot --headless --path . --script tests/test_campaign.gd
 godot --headless --path . --script tests/test_player_code_edit.gd
+godot --headless --path . --script tests/test_sorting_levels.gd
+python -m unittest discover -s tests -p test_python_worker.py
 ```
+
+## Sorting levels
+
+Levels 13 and 14 require handwritten sorting. Read elements with `array[i]`
+or a loop and use `array.swap(i, j)` to move them. Iteration and copying
+count as reads. These levels also disable `.sort()` on temporary lists.
+Submit the original array with `robot.submit(array)`. Godot checks that the
+board and submitted values both match the answer after reads and swaps.
 
 ## Python runtime
 
@@ -28,8 +52,8 @@ godot --headless --path . --script tests/test_player_code_edit.gd
 for i in range(5):
     robot.move_right()
 robot.move_down(4)
-robot.rescue()
 print(robot.position)
+robot.rescue()
 ```
 
 `robot.move_up/down/left/right(steps=1)` returns whether the requested movement
@@ -81,10 +105,51 @@ implements function for code execution/etc.
 
 Future Plan: store level-specific info in inherited scene class (e.g. Hints, implementation of code execution/reset function, etc.)
 
+<h3>
+Hierarchy of levels (關卡) scripts and .tscn
+
+(not to be confused with the class with name "level")
+</h3>
+
+<ul>
+    <li>level 1</li>
+    <li>level 2</li>
+    <li>
+    (all levels from 1 to 10 inclusive has their own seperate scene and script, although they share some similarities)
+    </li>
+    <li>
+    Sorting and Searching Array Levels (11-14) (NOT Implemented Yet)
+    </li>
+    <ul>
+        <li>Linear Search</li>
+        <li>Binary Search</li>
+        <li>Bubble Sort</li>
+        <li>Quick Sort</li>
+        <li>
+        (they share same .tscn; while scripts bases on same base class)
+        </li>
+    </ul>
+</ul>
+
 <h2> Compiler </h2>
 Recieves Raw, unprocessed code inputted by user (from Game_Map_Scene)
 Returns List of instructions to Game_Map_Scene
 (e.g. move_up, move_down, etc.)
+
+<h3>New Features:</h3>
+<ul>
+    <li>in the godot script, while Calling Compiler to execute code, You Can Now add python varibles in Player's Code Namespace!</li>
+    <li>Application: You can Initialize Random Values in your godot script, then let the user be able to Access those Values!</li>
+    <li>Types of Variables include:</li>
+    <ul>
+        <li>int</li>
+        <li>float</li>
+        <li>string</li>
+        <li>list</li>
+        <li>2d list</li>
+        <li>it's very flexible! Try It Out!</li>
+    </ul>
+</ul>
 <br></br>
 
 <h1>Implementing Scene Transition</h1>
@@ -123,3 +188,40 @@ after asking player to choose if they go to next level, a ConfirmationModal is s
 it will send signal about player choice, then Level node can take corresponding action.
 
 (call SceneManager/Hide ConfirmationModal)
+
+<h1>Acknowledgement and License</h1>
+
+<h2>Godot Engine</h2>
+
+This game is developed using the Godot Engine.
+
+Copyright (c) 2014-present Godot Engine contributors.  
+Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+<a href = "https://godotengine.org/license/"> Link to License </a>
+
+<h2>Python</h2>
+
+The in-game code interpreter is implemented using Python®.
+
+The full Python license stack is included in `PYTHON_LICENSE.txt`.
+
+Python is a registered trademark of the Python Software Foundation.

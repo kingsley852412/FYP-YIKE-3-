@@ -15,14 +15,32 @@ run/main_scene="uid://cv65urvgh4twg"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
+[audio]
+
+buses/default_bus_layout="uid://ctdr3ufqfmqa8"
+
 [autoload]
 
 SceneManager="*uid://cqllv71aflkme"
 AudioManager="*uid://d0d0uyt1iqga4"
+DialogueManager="*uid://c3rodes2l3gxb"
+GameSpeed="*res://autoloads/game_speed.gd"
+
+[dialogue_manager]
+
+runtime/balloon_path="res://dialogues/balloon.tscn"
 
 [display]
 
 window/stretch/mode="canvas_items"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/dialogue_manager/plugin.cfg")
+
+[internationalization]
+
+locale/translations_pot_files=PackedStringArray("res://dialogues/main_dialogue.dialogue")
 
 [physics]
 

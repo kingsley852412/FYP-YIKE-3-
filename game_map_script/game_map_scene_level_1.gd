@@ -22,7 +22,6 @@ extends GameMapScene
 
 ## The goal marker the player must move [member mc_body] onto.
 @onready var target_body: mcBody = $TargetBody
-var robot_api = preload("res://game_api/robot_api.gd").new()
 
 ## Called when the node enters the scene tree.
 ## Intentionally empty — all setup is deferred to [method setup], which is
@@ -30,13 +29,13 @@ var robot_api = preload("res://game_api/robot_api.gd").new()
 func _ready() -> void:
 	super._ready()
 	robot_api.body = mc_body
-	robot_api.target_body = target_body
 	compiler.call_requested.connect(_on_call_requested)
 	compiler.execution_failed.connect(_on_execution_failed)
 	compiler.execution_finished.connect(_on_execution_finished)
 	compiler.execution_cancelled.connect(_on_execution_cancelled)
 	compiler.running_changed.connect(_on_running_changed)
 	
+	robot_api.target_body = target_body
 	mc_body.bumped_into_wall.connect(_on_mc_bumped_wall)
 	
 # Called every frame. 'delta' is the elapsed time since the previous frame.
@@ -58,12 +57,11 @@ func setup(hintLabelInput: Label) -> void:
 	
 	hints.append_array(
 		[
-			"Use robot.move_right(5) and robot.move_down(4) to move!",
+			"Click Submit to run your code.",
+			"try clicking hint button to get more hints!",
+			"when you are stuck, hit reset button to reset level progress",
+			"Reset Code restores the starter code.",
 			"Use robot.rescue() when you stand on the target.",
-			"hint1",
-			"hint2",
-			"hint3",
-			"hint4",
 		]
 	)
 	
@@ -85,7 +83,6 @@ func level_reset() -> void:
 	mc_animated_sprite.play("default")
 	
 	target_body.snap_to_cell(Vector2i(5, 4))
-	target_body.global_position.y += 20
 	HintLabel.text = "Ready. Write Python code and press Submit."
 
 
@@ -128,23 +125,3 @@ func _on_call_requested(method: String, args: Array, request_id: int, ticket: in
 		stop_code()
 
 	compiler.reply(request_id, ticket, result.get("value"), result.get("error", ""))
-
-func _on_running_changed(running: bool) -> void:
-	if not running:
-		robot_api.stop()
-
-func _on_execution_failed(error: Dictionary) -> void:
-	var line := int(error.get("line", 0))
-	var location := "Line %d: " % line if line > 0 else ""
-	HintLabel.text = location + str(error.get("name", "Error")) + ": " + str(error.get("message", "Unknown error"))
-	code_error.emit(line)
-
-func _on_execution_finished() -> void:
-	HintLabel.text = "Program finished."
-
-func _on_execution_cancelled() -> void:
-	HintLabel.text = "Stopped."
-
-func _on_mc_bumped_wall() -> void:
-	warning_raised.emit("Bumped Into Wall!")
-	

@@ -57,11 +57,11 @@ func _ready() -> void:
 func setup(hintLabelInput: Label) -> void:
 	super.setup(hintLabelInput)
 	hints.append_array([
-		"Place exactly one queen in each row. Use board.place(row, col).",
-		"After placing a queen, call board.has_conflict(). Only continue to the next row if there is no conflict.",
-		"If a choice leads to a dead end, call board.revert() to remove that queen.",
-		"Try the next column with a loop and recursion. When row == N, call board.submit().",
-		"There are {0} queens on an {0} by {0} board.".format([NUM_OF_QUEENS]),
+		"Place one signal relay per row with board.place(row, col).",
+		"Relays in the same row, column or diagonal interfere. They turn red on the board.",
+		"After each placement, call board.has_conflict() before moving to the next row.",
+		"Use board.revert() to remove the last relay and try the next column.",
+		"Once all %d relays are clear of interference, call board.submit()." % NUM_OF_QUEENS,
 	])
 
 func level_reset() -> void:
@@ -69,7 +69,7 @@ func level_reset() -> void:
 	robot_api.stop()
 	_board_generation += 1  # 打断所有正在进行的动画
 	_clear_board()
-	HintLabel.text = "Ready. Place {0} Queens on the board.".format([NUM_OF_QUEENS])
+	HintLabel.text = "Ready. Place {0} signal relays without interference.".format([NUM_OF_QUEENS])
 
 func execute_code(code_text: String) -> void:
 	if compiler.is_running:
@@ -95,9 +95,9 @@ func board_place(row: int, col: int) -> Dictionary:
 	if x < 0 or x >= NUM_OF_QUEENS or y < 0 or y >= NUM_OF_QUEENS:
 		return {"error": "Position out of bounds!"}
 	if Vector2i(x, y) in placed_queens:
-		return {"error": "Position already has a Queen!"}
+		return {"error": "There is already a signal relay here."}
 	if placed_queens.size() >= NUM_OF_QUEENS:
-		return {"error": "All %d queens have been placed." % NUM_OF_QUEENS}
+		return {"error": "All %d signal relays have been placed." % NUM_OF_QUEENS}
 		
 	var new_queen: mcBody = target_body.duplicate()
 	new_queen.visible = true
@@ -110,15 +110,8 @@ func board_place(row: int, col: int) -> Dictionary:
 	target_bodies.append(new_queen)
 	placed_queens.append(Vector2i(x, y))
 	
-	# 假设 queen_node 内部有一个 Sprite2D
-	var sprite = new_queen.get_node("AnimatedSprite2D") 
-	if board_has_conflict():
-		# 冲突了，染成红色
-		sprite.modulate = Color(1, 0.3, 0.3)
-	else:
-		# 没冲突，正常颜色
-		sprite.modulate = Color(1, 1, 1)
-	
+	_refresh_relay_colors()
+
 	# --- 播放掉落/弹出动画 ---
 	var final_pos = new_queen.tiles.to_global(new_queen.tiles.map_to_local(Vector2i(x, y)))
 	var start_pos = final_pos + Vector2(0, -100) # 从上方 100 像素掉落
@@ -148,12 +141,12 @@ func board_revert() -> Dictionary:
 		
 	placed_queens.pop_back()
 	var queen_node = target_bodies.pop_back()
+	_refresh_relay_colors()
 	
 	# --- 播放缩放消失动画 ---
 	if is_instance_valid(queen_node):
 		var tween = create_tween()
 		tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
-		var original_scale = queen_node.scale
 		tween.tween_property(
 			queen_node, "scale", Vector2.ZERO, GameSpeed.get_scaled_duration(0.1)
 		) # 0.1 秒缩小消失
@@ -167,23 +160,35 @@ func board_revert() -> Dictionary:
 	
 	return {"value": true}
 
-func board_has_conflict() -> bool:
-	for i in range(placed_queens.size()):
+# Share the same row, column and diagonal checks with the sprite feedback.
+func _interfering_relays() -> Dictionary:
+	var conflicts := {}
+	for i in placed_queens.size():
 		for j in range(i + 1, placed_queens.size()):
-			var q1 = placed_queens[i]
-			var q2 = placed_queens[j]
-			
-			# 同一行、同一列、同一对角线（横纵坐标差值绝对值相等）
-			if q1.x == q2.x or q1.y == q2.y or abs(q1.x - q2.x) == abs(q1.y - q2.y):
-				return true
-	return false
+			var distance := (placed_queens[i] - placed_queens[j]).abs()
+			if distance.x == 0 or distance.y == 0 or distance.x == distance.y:
+				conflicts[i] = true
+				conflicts[j] = true
+	return conflicts
+
+
+func _refresh_relay_colors() -> void:
+	var conflicts := _interfering_relays()
+	for i in target_bodies.size():
+		var relay: Sprite2D = target_bodies[i].get_node("SignalRelay")
+		relay.self_modulate = Color(1.85, 0.45, 0.36) if conflicts.has(i) else Color.WHITE
+
+
+func board_has_conflict() -> bool:
+	return not _interfering_relays().is_empty()
+
 
 func board_submit() -> Dictionary:
 	if placed_queens.size() != NUM_OF_QUEENS:
-		return {"error": "You must place exactly {0} Queens to submit!".format([NUM_OF_QUEENS])}
+		return {"error": "Place exactly {0} signal relays before submitting.".format([NUM_OF_QUEENS])}
 		
 	if board_has_conflict():
-		return {"error": "Invalid solution! The Queens have conflicts."}
+		return {"error": "Signal interference! Check the red relays for shared rows, columns or diagonals."}
 		
 	# 通关
 	return {"value": true, "completed": true}

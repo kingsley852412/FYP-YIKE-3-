@@ -67,6 +67,14 @@ func open_level(number: int) -> void:
 	level.hint_window.hide()
 
 
+func check_chips(hidden: bool = false) -> void:
+	for i in game.target_bodies.size():
+		var body = game.target_bodies[i]
+		var chip = body.get_node("NumberTag")
+		var expected := "?" if hidden else str(game.array_values[i])
+		check(body.visible and chip.text == expected, "chip %d displays %s" % [i, expected])
+
+
 func run_code(source: String) -> void:
 	wins = 0
 	losses = 0
@@ -111,6 +119,8 @@ func _run() -> void:
 	seed(8291)
 	for number: int in Catalog.LEVELS:
 		await open_level(number)
+		if number in [11, 12, 13, 15, 16]:
+			check_chips(number in [11, 13])
 		match number:
 			1:
 				var source := "robot.move_right()\nrobot.rescue()"
@@ -128,9 +138,13 @@ func _run() -> void:
 				await run_code("print(1)")
 				await create_timer(1.2).timeout
 				check(not level.confirm_modal.visible, "old delayed result ignored")
-			3, 15:
+			3, 16:
 				await run_code(level.DEBUG_CODE_TEXT[number])
 				check(wins == 1, "reference code has valid indentation")
+				if number == 16:
+					check(game.target_bodies.all(func(body): return not body.visible), "broken walls hide their chips")
+					game.restart_attempt()
+					check_chips()
 			4:
 				await run_code("print(robot.target_position)")
 				var cell: Vector2i = game.target_body.get_cell()
@@ -174,6 +188,11 @@ func _run() -> void:
 				check(wins == 1 and losses == 0, "accepted answer ends execution exactly once")
 				check(board != game.array_values and game.robot_api.array_access_used > 0, "fresh input and counted reads")
 				check(game.robot_api.array_access_used <= game.robot_api.max_array_access, "search stays within budget")
+				var target: int = game.robot_api.answer[0]
+				var found = game.target_bodies[target].get_node("NumberTag")
+				check(found.text == str(game.array_values[target]), "a read reveals the current target value")
+				game.restart_attempt()
+				check_chips(true)
 			12, 15:
 				var board: Array = game.array_values.duplicate()
 				await run_code("sorted(array)")
@@ -184,8 +203,10 @@ func _run() -> void:
 				var before_swap: Array = game.array_values.duplicate()
 				await run_code("array.swap(0, 1)")
 				check(game.array_values != before_swap and before_swap != board, "swap changes the fresh board")
+				check_chips()
 				await run_code("pass")
 				check(game.array_values != before_swap and game.array_values != board, "next submission generates a fresh unsorted input")
+				check_chips()
 			14:
 				level.code_text_edit.text = "tower.move(0, 2)"
 				level.submit_button.pressed.emit()
@@ -203,6 +224,16 @@ func _run() -> void:
 				var queen_cell_position: Vector2 = game.target_body.tiles.to_global(game.target_body.tiles.map_to_local(Vector2i(3, 1)))
 				check(game.target_bodies.size() == 1 and game.target_bodies[0].global_position.is_equal_approx(queen_cell_position), "queen placed at requested cell")
 				check(game.placed_queens[0] == Vector2i(3, 1), "row then column")
+				var first: Sprite2D = game.target_bodies[0].get_node("SignalRelay")
+				await game.board_place(0, 0)
+				var clear: Sprite2D = game.target_bodies[1].get_node("SignalRelay")
+				for cell in [Vector2i(4, 1), Vector2i(3, 2), Vector2i(4, 2)]:
+					await game.board_place(cell.y, cell.x)
+					var last: Sprite2D = game.target_bodies[2].get_node("SignalRelay")
+					check(game.board_has_conflict() and first.self_modulate != Color.WHITE, "interference highlights the first relay")
+					check(last.self_modulate == first.self_modulate and clear.self_modulate == Color.WHITE, "only interfering relays change color")
+					await game.board_revert()
+					check(not game.board_has_conflict() and first.self_modulate == Color.WHITE, "revert clears interference")
 				await run_code(level.DEBUG_CODE_TEXT[17])
 				await create_timer(1.3).timeout
 				check(wins == 1 and level.confirm_modal.visible, "queens solved")

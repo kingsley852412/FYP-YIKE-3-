@@ -39,8 +39,7 @@ func _ready() -> void:
 		new_target.name = "TargetBody_%d" % (i + 1)
 		add_child(new_target)
 		
-		# Place all Humans in front of the MCBody.
-		# When the Robot and Human have the same Y-position, the Robot will be drawn in front.
+		# Draw the robot on top of chips in the same row.
 		move_child(new_target, mc_body.get_index())
 		
 		target_bodies.append(new_target)
@@ -89,7 +88,7 @@ func level_reset() -> void:
 			array_values.reverse()
 		_initial_values = array_values.duplicate()
 	robot_api.ARRAY_VALUES_REFERENCE = array_values
-	if SceneManager.selected_level == 15:
+	if SceneManager.selected_level == 16:
 		robot_api.setup_walls(robot_api.answer.size())
 	_generate_target_coordinate()		
 	_generate_goto_coordinate()		# set goto_coordinate, now Robot knows which grid to go, when it Get/Set array element	
@@ -103,12 +102,7 @@ func level_reset() -> void:
 		var pos = target_coordinates[i]
 		t.snap_to_cell(pos)
 		t.visible = true
-			
-		# get TargetBody's NumberTag node's Text Label
-		var number_tag_label: Label = t.get_node("NumberTag/TextureRect/Label")
-		
-		# change numberTag number
-		number_tag_label.text = "?" if SceneManager.selected_level in [11, 12] else str(array_values[i])
+		t.get_node("NumberTag").text = "?" if SceneManager.selected_level in [11, 13] else str(array_values[i])
 
 	# reset the limit and record of operations used.
 	robot_api.array_access_used = 0
@@ -169,8 +163,7 @@ func _on_call_requested(method: String, args: Array, request_id: int, ticket: in
 	compiler.reply(request_id, ticket, result.get("value"), result.get("error", ""))
 
 func _on_array_get_item(index: int) -> void:
-	var label: Label = target_bodies[index].get_node("NumberTag/TextureRect/Label")
-	label.text = str(array_values[index])
+	target_bodies[index].get_node("NumberTag").text = str(array_values[index])
 
 
 func _on_array_swap_item(index_I: int, index_J: int) -> void:
@@ -182,11 +175,8 @@ func _on_array_swap_item(index_I: int, index_J: int) -> void:
 	
 	#TODO: maybe put swapping animation here???
 	
-	# Changing the number on UI, to show the Change	
-	for index in [index_I, index_J]:
-		var value_label: Label = target_bodies[index].get_node("NumberTag/TextureRect/Label")
-		value_label.text = str(array_values[index])
-	
+	_on_array_get_item(index_I)
+	_on_array_get_item(index_J)
 	mc_body.swap_array_element()
 	
 	

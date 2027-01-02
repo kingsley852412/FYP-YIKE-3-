@@ -11,7 +11,7 @@ const EXPECTED_ALLOWED := {
 	3: ["robot.can_move", "robot.move_up", "robot.move_down", "robot.move_left", "robot.move_right", "robot.position", "robot.target_position", "robot.target_reached", "robot.rescue"],
 	4: ["robot.can_move", "robot.move_up", "robot.move_down", "robot.move_left", "robot.move_right", "robot.position", "robot.target_position", "robot.target_reached", "robot.rescue"],
 	5: ["robot.can_move", "robot.move_up", "robot.move_down", "robot.move_left", "robot.move_right", "robot.position", "robot.target_position", "robot.target_reached", "robot.rescue"],
-	6: ["robot.can_move", "robot.move_up", "robot.move_down", "robot.move_left", "robot.move_right", "robot.position", "robot.target_position", "robot.target_reached", "robot.rescue"],
+	6: ["robot.can_move", "robot.move_up", "robot.move_down", "robot.move_left", "robot.move_right", "robot.position", "robot.target_position", "robot.target_reached", "robot.goto", "robot.charge"],
 	7: ["robot.can_move", "robot.position", "robot.target_position", "robot.target_reached", "robot.move_up", "robot.move_down", "robot.move_left", "robot.move_right", "robot.goto", "robot.collect"],
 	8: ["robot.can_move", "robot.position", "robot.move_up", "robot.move_down", "robot.move_left", "robot.move_right", "robot.goto", "robot.rescue"],
 	9: ["robot.insert_coin"],
@@ -28,6 +28,7 @@ const EXPECTED_ALLOWED := {
 	20: ["robot.scan", "robot.position", "robot.can_move", "robot.items_remaining", "robot.exit_unlocked", "robot.move_up", "robot.move_down", "robot.move_left", "robot.move_right"],
 	21: ["robot.get_state", "robot.scan", "robot.move_up", "robot.move_down", "robot.move_left", "robot.move_right"],
 	22: ["robot.classify"],
+	23: ["robot.prior_probability", "robot.conditional_probability", "robot.classify"],
 }
 
 
@@ -63,10 +64,10 @@ func _run() -> void:
 
 		# Every level exposes robot.classify as a Python wrapper. It must be
 		# rejected by the validator in levels 1–21 without changing the board.
-		# Level 22 allows classify, so probe its action API instead.
-		var forbidden := "robot.classify" if number != 22 else "robot.sneak"
+		# Levels 22 and 23 allow classify, so probe their action API instead.
+		var forbidden := "robot.sneak" if number == 22 or number == 23 else "robot.classify"
 		check(not game._is_call_allowed(forbidden), "level %d rejects %s" % [number, forbidden])
-		level.code_text_edit.text = "robot.classify(0, 0)" if number != 22 else "robot.sneak(0, 1)"
+		level.code_text_edit.text = "robot.sneak(0, 1)" if number == 22 or number == 23 else "robot.classify(0, 0)"
 		level.submit_button.pressed.emit()
 		var deadline := Time.get_ticks_msec() + 15000
 		while game.compiler.is_running and Time.get_ticks_msec() < deadline:

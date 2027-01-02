@@ -392,6 +392,40 @@ print("ok")
             self.assertEqual(receive(), {"type": "done"})
             send({"type": "close"})
 
+    def test_charge_proxy_forwards_no_arguments(self):
+        with session("answer = robot.charge()\nassert answer is True") as (receive, send, _):
+            call = receive()
+            self.assertEqual(call["type"], "call")
+            self.assertEqual(call["method"], "robot.charge")
+            self.assertEqual(call["args"], [])
+            send({"type": "result", "id": call["id"], "value": True})
+            self.assertEqual(receive(), {"type": "done"})
+            send({"type": "close"})
+
+    def test_probability_proxies_forward_color_and_optional_feature(self):
+        source = """
+prior = robot.prior_probability("red")
+shape_given = robot.conditional_probability("yellow", shape="triangle")
+size_given = robot.conditional_probability("red", size="large")
+assert abs(prior - 5 / 12) < 1e-12
+assert abs(shape_given - 5 / 9) < 1e-12
+assert abs(size_given - 2 / 3) < 1e-12
+"""
+        with session(source) as (receive, send, _):
+            expected = [
+                ("robot.prior_probability", ["red"], 5 / 12),
+                ("robot.conditional_probability", ["yellow", "triangle", None], 5 / 9),
+                ("robot.conditional_probability", ["red", None, "large"], 2 / 3),
+            ]
+            for method, args, value in expected:
+                call = receive()
+                self.assertEqual(call["type"], "call")
+                self.assertEqual(call["method"], method)
+                self.assertEqual(call["args"], args)
+                send({"type": "result", "id": call["id"], "value": value})
+            self.assertEqual(receive(), {"type": "done"})
+            send({"type": "close"})
+
     def test_game_errors_become_python_exceptions(self):
         with session("robot.move_right()") as (receive, send, _):
             call = receive()

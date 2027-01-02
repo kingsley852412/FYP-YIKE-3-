@@ -92,6 +92,10 @@ class Robot:
     def rescue(self):
         return self._channel.call("robot.rescue", [])
 
+    def charge(self):
+        # Level 6 calls its power-pillar charging action "charge".
+        return self._channel.call("robot.charge", [])
+
     def sneak(self, start, length):
         if type(start) is not int or type(length) is not int:
             raise TypeError("start and length must be integers")
@@ -149,11 +153,18 @@ class Robot:
         return self._channel.call("robot.submit", [*args])
 
     def classify(self, index_of_query, prediction_class):
-        # Level 22 (KNN): the Godot side validates the two whole numbers.
-        # Keep this proxy generic so Python raises RuntimeError on bad args
-        # or a wrong/duplicate prediction instead of crashing the worker.
+        # The active level validates the prediction type and meaning. Keep this
+        # proxy generic so Python raises RuntimeError on an invalid submission.
         return self._channel.call(
             "robot.classify", [index_of_query, prediction_class]
+        )
+
+    def prior_probability(self, color):
+        return self._channel.call("robot.prior_probability", [color])
+
+    def conditional_probability(self, color, shape=None, size=None):
+        return self._channel.call(
+            "robot.conditional_probability", [color, shape, size]
         )
 
     def breakthrough(self, start_index, end_index):

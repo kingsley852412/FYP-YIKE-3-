@@ -120,6 +120,13 @@ func dispatch(method: String, args: Array) -> Dictionary:
 		
 		return {"value": true}	
 
+	# Level 6 uses "charge" for its power pillar. Keep it a thin alias so
+	# validation and completion stay exactly the same as robot.rescue().
+	if method == "robot.charge":
+		if SceneManager.selected_level != 6:
+			return _err_func_not_available(method)
+		return await _dispatch_robot("robot.rescue", args)
+
 	#=====================================================
 	# Route the method calls for each class
 	# get prefix of method ("robot.move_right" → "robot")

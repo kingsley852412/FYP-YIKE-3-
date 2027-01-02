@@ -90,6 +90,10 @@ const LEVELS := {
 		"scene": "res://game_map_scenes/game_map_scene_knn.tscn",
 		"script": "res://game_map_script/game_map_scene_knn.gd",
 	},
+	23: {
+		"scene": "res://game_map_scenes/game_map_scene_probability_bucket.tscn",
+		"script": "res://game_map_script/game_map_scene_probability_bucket.gd",
+	},
 }
 
 

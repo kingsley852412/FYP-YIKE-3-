@@ -463,7 +463,7 @@ mouse_default_cursor_shape = 11
 unique_name_in_owner = true
 layout_mode = 1
 
-[node name="ApiGuideDrawer" parent="." instance=ExtResource("6_api_guide")]
+[node name="ApiGuideDrawer" parent="." unique_id=1211116001 instance=ExtResource("6_api_guide")]
 unique_name_in_owner = true
 layout_mode = 1
 

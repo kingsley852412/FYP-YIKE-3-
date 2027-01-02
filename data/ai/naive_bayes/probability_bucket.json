@@ -1,0 +1,251 @@
+{
+  "title": "Probability Bucket",
+  "colors": [
+    "red",
+    "blue",
+    "yellow"
+  ],
+  "shapes": [
+    "triangle",
+    "square",
+    "circle"
+  ],
+  "sizes": [
+    "small",
+    "large"
+  ],
+  "samples": [
+    {
+      "color": "red",
+      "shape": "triangle",
+      "size": "small"
+    },
+    {
+      "color": "red",
+      "shape": "triangle",
+      "size": "small"
+    },
+    {
+      "color": "red",
+      "shape": "triangle",
+      "size": "large"
+    },
+    {
+      "color": "red",
+      "shape": "triangle",
+      "size": "large"
+    },
+    {
+      "color": "red",
+      "shape": "triangle",
+      "size": "large"
+    },
+    {
+      "color": "red",
+      "shape": "square",
+      "size": "small"
+    },
+    {
+      "color": "red",
+      "shape": "square",
+      "size": "large"
+    },
+    {
+      "color": "red",
+      "shape": "square",
+      "size": "large"
+    },
+    {
+      "color": "red",
+      "shape": "circle",
+      "size": "small"
+    },
+    {
+      "color": "red",
+      "shape": "circle",
+      "size": "small"
+    },
+    {
+      "color": "red",
+      "shape": "circle",
+      "size": "large"
+    },
+    {
+      "color": "red",
+      "shape": "circle",
+      "size": "large"
+    },
+    {
+      "color": "red",
+      "shape": "circle",
+      "size": "large"
+    },
+    {
+      "color": "red",
+      "shape": "circle",
+      "size": "large"
+    },
+    {
+      "color": "red",
+      "shape": "circle",
+      "size": "large"
+    },
+    {
+      "color": "blue",
+      "shape": "triangle",
+      "size": "small"
+    },
+    {
+      "color": "blue",
+      "shape": "triangle",
+      "size": "large"
+    },
+    {
+      "color": "blue",
+      "shape": "triangle",
+      "size": "large"
+    },
+    {
+      "color": "blue",
+      "shape": "square",
+      "size": "small"
+    },
+    {
+      "color": "blue",
+      "shape": "square",
+      "size": "small"
+    },
+    {
+      "color": "blue",
+      "shape": "square",
+      "size": "small"
+    },
+    {
+      "color": "blue",
+      "shape": "square",
+      "size": "large"
+    },
+    {
+      "color": "blue",
+      "shape": "square",
+      "size": "large"
+    },
+    {
+      "color": "blue",
+      "shape": "square",
+      "size": "large"
+    },
+    {
+      "color": "blue",
+      "shape": "square",
+      "size": "large"
+    },
+    {
+      "color": "blue",
+      "shape": "circle",
+      "size": "small"
+    },
+    {
+      "color": "blue",
+      "shape": "circle",
+      "size": "large"
+    },
+    {
+      "color": "yellow",
+      "shape": "triangle",
+      "size": "small"
+    },
+    {
+      "color": "yellow",
+      "shape": "triangle",
+      "size": "small"
+    },
+    {
+      "color": "yellow",
+      "shape": "triangle",
+      "size": "small"
+    },
+    {
+      "color": "yellow",
+      "shape": "triangle",
+      "size": "small"
+    },
+    {
+      "color": "yellow",
+      "shape": "triangle",
+      "size": "large"
+    },
+    {
+      "color": "yellow",
+      "shape": "square",
+      "size": "small"
+    },
+    {
+      "color": "yellow",
+      "shape": "square",
+      "size": "large"
+    },
+    {
+      "color": "yellow",
+      "shape": "circle",
+      "size": "small"
+    },
+    {
+      "color": "yellow",
+      "shape": "circle",
+      "size": "large"
+    }
+  ],
+  "queries": [
+    {
+      "shape": "triangle",
+      "size": "small",
+      "ground_truth": "yellow"
+    },
+    {
+      "shape": "triangle",
+      "size": "large",
+      "ground_truth": "blue"
+    },
+    {
+      "shape": "square",
+      "size": "small",
+      "ground_truth": "blue"
+    },
+    {
+      "shape": "square",
+      "size": "large",
+      "ground_truth": "blue"
+    },
+    {
+      "shape": "circle",
+      "size": "small",
+      "ground_truth": "red"
+    },
+    {
+      "shape": "circle",
+      "size": "large",
+      "ground_truth": "red"
+    },
+    {
+      "shape": "triangle",
+      "size": "small",
+      "ground_truth": "yellow"
+    },
+    {
+      "shape": "circle",
+      "size": "large",
+      "ground_truth": "yellow"
+    },
+    {
+      "shape": "circle",
+      "size": "small",
+      "ground_truth": "red"
+    },
+    {
+      "shape": "square",
+      "size": "large",
+      "ground_truth": "blue"
+    }
+  ]
+}

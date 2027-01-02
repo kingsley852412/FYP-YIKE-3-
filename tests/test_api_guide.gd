@@ -59,7 +59,7 @@ func _click_at(position: Vector2) -> void:
 func _run() -> void:
 	# ---- every implemented level has a complete, consistent guide --------
 	var documented_helpers: Array = []
-	for level_number in range(1, 23):
+	for level_number in range(1, 24):
 		check(Catalog.LEVELS.has(level_number), "catalog lists level %d" % level_number)
 		var script: Script = load(Catalog.LEVELS[level_number]["script"])
 		check(script != null, "level %d script loads for API inspection" % level_number)

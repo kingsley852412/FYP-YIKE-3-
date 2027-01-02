@@ -1,13 +1,14 @@
 extends GameMapScene
 
-## Wire-level calls player code may send in this level.
+## Wire-level calls player code may send in this level. position and move_*
+## are also used internally while robot.goto() walks to its destination.
 const ALLOWED_CALLS: Array[String] = [
-	"robot.can_move",
+	"robot.can_move", "robot.position",
 	"robot.move_up", "robot.move_down", "robot.move_left", "robot.move_right",
-	"robot.position", "robot.target_position", "robot.target_reached", "robot.rescue",
+	"robot.goto", "robot.charge", "robot.target_position", "robot.target_reached",
 ]
 
-## One page per mission-useful function for opening the tunnel and reaching the target.
+## One page per mission-useful function for opening the tunnel and charging the power pillar.
 const API_GUIDE: Array[Dictionary] = [
 	{
 		"signature": "robot.move_up(steps=1)",
@@ -30,22 +31,29 @@ const API_GUIDE: Array[Dictionary] = [
 		"description": "Move the robot right by steps tiles. With no argument it moves one tile.",
 	},
 	{
-		"signature": "robot.target_reached()",
-		"rpc": "robot.target_reached",
-		"description": "Check whether the robot is standing on the target tile.",
-		"returns": "True if the robot is on the target; otherwise False.",
+		"signature": "robot.goto(position)",
+		"rpc": "robot.goto",
+		"description": "Walk to position, an [x, y] pair. The robot moves one tile at a time.",
+		"returns": "True on arrival; False if the next step is blocked.",
 	},
 	{
-		"signature": "robot.rescue()",
-		"rpc": "robot.rescue",
-		"description": "Rescue the target after stepping on the pressure plate and reaching its tile.",
+		"signature": "robot.target_reached()",
+		"rpc": "robot.target_reached",
+		"description": "Check whether the robot is standing on the power pillar.",
+		"returns": "True if the robot is on the power pillar; otherwise False.",
+	},
+	{
+		"signature": "robot.charge()",
+		"rpc": "robot.charge",
+		"description": "Charge the power pillar after reaching its tile.",
+		"returns": "True if the power pillar is charged; False if the robot is not standing on it.",
 	},
 ]
 
 ## The player-controlled robot. Handles grid-locked movement by using roadTileMapLayer.
 @onready var mc_body: mcBody = $MCBody
 
-## The goal marker the player must move [member mc_body] onto.
+## The power pillar the player must move [member mc_body] onto.
 @onready var target_body: mcBody = $TargetBody
 
 @onready var road_tile_map_layer: TileMapLayer = $RoadTileMapLayer
@@ -98,10 +106,10 @@ func setup(hintLabelInput: Label) -> void:
 	hints.append_array(
 		[
 			"That blue tile looks suspicious... step on it to open the tunnel!",
-			"The pressure plate is at row 4, column 1. You start at row 0, column 0.",
-			"From the start, try moving right 1, then down 4.",
-			"Once the tunnel is open, the target is on the other side. Use robot.target_reached() to check before rescuing.",
-			"Remember: each move can take a number of steps, e.g. robot.move_right(3).",
+			"The pressure plate is at [1, 4]. You start at [0, 0]. Try robot.goto([1, 4]) to reach it.",
+			"Once the tunnel is open, try robot.goto([1, 3]), then robot.goto([7, 3]) to cross.",
+			"After crossing, goto [7, 4] to reach the power pillar, then call robot.charge().",
+			"robot.goto([x, y]) walks one tile at a time. It returns True on arrival or False if blocked.",
 		]
 	)
 	
@@ -109,7 +117,7 @@ func setup(hintLabelInput: Label) -> void:
 
 ## Restores the level to its starting state.
 ##
-## Places the robot at cell (0, 0) and the target at (5, 4).
+## Places the robot at cell (0, 0) and the power pillar at (7, 4).
 ## Called on first entry via [method setup], and every
 ## time the player presses the Reset button in the UI.
 ##
@@ -165,7 +173,7 @@ func _on_call_requested(method: String, args: Array, request_id: int, ticket: in
 		if result["rescued"] == true:
 			level_completed.emit()
 		elif result["rescued"] == false:
-			level_failed.emit("Target not Rescued!")
+			level_failed.emit("Power pillar not charged!")
 		else:
 			assert(false, "unexpected value: non-bool value on result['rescued']")
 			
@@ -175,7 +183,7 @@ func _on_call_requested(method: String, args: Array, request_id: int, ticket: in
 
 ## this function is for detecting if mc_body reached certain grid,
 ## in this level, when mc steps on pressure plate, the wall explodes,
-## opening the path to target
+## opening the path to the power pillar
 ##
 ## param: mc_position is mc_body's grid coordinate in road tile map layer
 func _on_mc_updated_position(mc_position: Vector2) -> void:

@@ -130,7 +130,6 @@ corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
 [node name="ApiGuideDrawer" type="Control"]
-visible = false
 z_index = 500
 layout_mode = 3
 anchors_preset = 15

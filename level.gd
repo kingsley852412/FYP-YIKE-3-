@@ -154,14 +154,14 @@ robot.rescue()
 robot.move_left(2)
 
 if not robot.target_reached():
-    print("im NOT standing on target")
+	print("im NOT standing on target")
     robot.rescue()
 else:
-    print("im standing on target")
+	print("im standing on target")
     robot.move_up()
 """,
 
-	4: """# TODO: explore the room, reach the target, and rescue it.
+	4: """# TODO: explore the room, Search Every Grid, and rescue Rescue Target.
 robot.move_right(2)
 robot.move_down(3)
 
@@ -178,13 +178,11 @@ while goal[0] < robot.position[0]:
 while goal[0] > robot.position[0]:
     robot.move_right()
 
-if robot.target_reached():
-    robot.rescue()
+robot.rescue()
 """,
 
-	6: """# TODO: find a way to reach the target and rescue it.
-if robot.target_reached():
-    robot.rescue()
+	6: """# TODO: use robot.goto() to reach the pressure plate and open the tunnel.
+# Then goto the power pillar and call robot.charge().
 """,
 
 	7: """for c in cords:
@@ -192,34 +190,53 @@ if robot.target_reached():
     pass
 """,
 
-	8: """# TODO: find the nearest charging pillar, reach it and rescue it.
+	8: """# TODO: find the nearest charging pillar, reach it and connect to it.
 """,
 
 	9: """# TODO: pay the POWER FEE using the fewest Charge Tokens.
 remaining = target
 for coin in coins:
     # use the largest coin that still fits, then continue with the next value
-    pass
+    print("coin =", coin)
 """,
 
 	10: """# TODO: find the longest asleep run and call robot.sneak(start, length) once.
+best_start = 0
+best_length = 0
+
+robot.sneak(best_start, best_length)
 """,
 
-	11: """for i in range(len(array)):
+	11: """print(array)    # find "1" in this list of numbers
+for i in range(len(array)):
     # TODO: check array[i] and submit the correct index.
-    pass
+    robot.submit(i)    # submit index of "1" in the Array
 """,
 
 	12: """# TODO: write bubble sort, then submit the sorted array.
+print(array)    # sort this list of numbers
+robot.submit(array)    # submit the array after sorting
 """,
 
 	13: """# TODO: write binary_search(target) and submit the answer index.
+print(array)    # find "1" in this list of numbers
+
+index = None
+robot.submit(index)    # submit index of "42" in the Array
 """,
 
-	14: """# TODO: write the recursive hanoi function and call it.
+	14: """def hanoi(n, source, target, auxiliary):
+    print('moving top ' + str(n) + ' disks from tower ' + str(source) + ' to tower ' + str(target))
+    if n == 0:
+        return
+    # TODO: write recursion!
+
+tower.move(0, 1)
 """,
 
 	15: """# TODO: write quick sort, then submit the sorted array.
+print(array)    # sort this list of numbers
+robot.submit(array)    # submit the array after sorting
 """,
 
 	16: """num_of_walls = 4
@@ -229,6 +246,9 @@ wall_height = len(array) // num_of_walls
 """,
 
 	17: """# TODO: solve the board row by row with backtracking.
+board.place(0, 1)
+board.revert()
+board.submit
 """,
 
 	18: """# TODO: merge all power cells with the minimum total power spent.
@@ -240,10 +260,23 @@ while len(power_heap) > 1:
     break
 """,
 
-	19: """# TODO: spread the hazard with q one minute at a time.
+	19: """# TODO: Simulate Spread of Fire with q, one minute at a time.
 # grid values: 0 = wall, 1 = safe, 2 = hazard source.
-# q is an empty FIFO queue: q.enqueue(x), q.dequeue(), q.front(), len(q).
 # Submit the number of minutes, or -1 if some safe cell cannot be reached.
+
+print(grid)
+
+print('length of queue =', len(q))
+q.enqueue((1, 2))
+q.enqueue((3, 4))
+print('length of queue =', len(q))
+print(q.dequeue())
+print(q.dequeue())
+print('length of queue =', len(q))
+
+answer = None
+robot.submit(answer)
+
 """,
 
 	20: """# MEDIUM FINAL — MAZE EXPLORATION
@@ -290,12 +323,21 @@ print("Power:", state["power"], "/", state["power_required"])
 # 4. Move onto the enemy's cell to defeat it.
 """,
 
-	22: """# TODO: classify all 8 queries.
+	22: """# Compute the k-nearest-neighbour vote for each unlabelled query.
 k = 3
+for query_index, query in enumerate(queries):
+    prediction = None
+    
+    # write your Code here!
 
-for query_index in range(8):
+    print("Query", query_index, "votes", votes, "->", prediction)
+    robot.classify(query_index, prediction)
+""",
+
+	23: """# TODO: classify all 10 queries with Naive Bayes.
+for query_index in range(10):
     query = queries[query_index]
-    # TODO: rank by l2_distance
+    # TODO: choose the most likely colour
     pass
 """,
 }
@@ -320,10 +362,10 @@ robot.rescue()
 	3: """robot.move_right(4)
 
 if robot.target_reached():
-    print("im standing on target")
+	print("im standing on target")
     robot.rescue()
 else:
-    print("im NOT standing on target")
+	print("im NOT standing on target")
 """,
 
 	4: """goal = robot.target_position
@@ -355,15 +397,11 @@ if robot.target_reached():
     robot.rescue()
 """,
 
-	6: """robot.move_right(1)
-robot.move_down(4)
-
-robot.move_up()
-robot.move_right(6)
-robot.move_down()
-
-if robot.target_reached():
-    robot.rescue()
+	6: """robot.goto([1, 4])
+robot.goto([1, 3])
+robot.goto([7, 3])
+robot.goto([7, 4])
+robot.charge()
 """,
 
 	7: """for c in cords:
@@ -576,6 +614,45 @@ for query_index, query in enumerate(queries):
     print("Query", query_index, "votes", votes, "->", prediction)
     robot.classify(query_index, prediction)
 """,
+
+	23: """# Naive Bayes: P(colour) * P(shape | colour) * P(size | colour)
+colours = ("red", "blue", "yellow")
+shape_names = ("triangle", "square", "circle")
+size_names = ("small", "large")
+
+priors = {}
+for colour in colours:
+    priors[colour] = robot.prior_probability(colour)
+
+shape_likelihoods = {}
+for colour in colours:
+    for shape_name in shape_names:
+        shape_likelihoods[(colour, shape_name)] = robot.conditional_probability(
+            colour, shape=shape_name
+        )
+
+size_likelihoods = {}
+for colour in colours:
+    for size_name in size_names:
+        size_likelihoods[(colour, size_name)] = robot.conditional_probability(
+            colour, size=size_name
+        )
+
+for query_index in range(10):
+    query = queries[query_index]
+    best_colour = colours[0]
+    best_score = -1.0
+    for colour in colours:
+        score = priors[colour]
+        score *= shape_likelihoods[(colour, query["shape"])]
+        score *= size_likelihoods[(colour, query["size"])]
+        print("Query", query_index, colour, "score", round(score, 6))
+        if score > best_score:
+            best_score = score
+            best_colour = colour
+    print("Query", query_index, "predict", best_colour)
+    robot.classify(query_index, best_colour)
+""",
 }
 
 ## Mission briefing text shown in the Level-level MissionDrawer.
@@ -637,10 +714,13 @@ Your step budget equals the Manhattan distance to the target. Each tile moved co
 	6: {
 		"title": "Exploding Wall",
 		"body": """[b]Objective[/b]
-Reach the target and call [code]robot.rescue()[/code]. The tunnel is blocked at first.
+Reach the power pillar and call [code]robot.charge()[/code] to charge it. The tunnel is blocked at first.
 
-[b]Hint[/b]
-The blue tile is a pressure plate — stepping on it opens the tunnel. Each move accepts a step count, e.g. [code]robot.move_right(3)[/code].""",
+[b]Try robot.goto[/b]
+[code]robot.goto([x, y])[/code] walks to that tile and returns [code]True[/code] on arrival. It returns [code]False[/code] if the next step is blocked. [code]robot.target_position[/code] gives the power pillar's tile.
+
+[b]Open the tunnel[/b]
+The blue tile is a pressure plate at [code][1, 4][/code]. Stepping on it opens the tunnel. After it opens, continue to the power pillar and call [code]robot.charge()[/code] while standing on its tile. Charging is this level's version of rescuing.""",
 	},
 	7: {
 		"title": "Multiple Collection",
@@ -845,10 +925,40 @@ Your Python namespace contains [code]samples[/code]: a list of 32 dictionaries w
 Use [code]l2_distance(point_a, point_b)[/code] to calculate the Euclidean (L2) distance between two point dictionaries with keys [code]"x"[/code] and [code]"y"[/code]. It returns a float: sqrt((x2 - x1)^2 + (y2 - y1)^2). For example, [code]l2_distance(query, sample)[/code] gives the distance from a query to a sample. You can also calculate distance yourself; ranking by L2 distance or squared L2 distance gives the same neighbour order.
 
 [b]Your instrument — K = 3[/b]
-For each query, take the 3 closest labelled samples and count their labels. The class with more votes is the KNN prediction. Then call [code]robot.classify(query_index, prediction_class)[/code] once per query. The prediction is [code]0[/code] or [code]1[/code]. A wrong or duplicate call fails immediately; a valid call locks in that prediction.
+For each query, take the 3 closest labelled samples and count their labels. The class with more votes is the KNN prediction. Then call [code]robot.classify(query_index, prediction_class)[/code] once per query. The prediction is [code]0[/code] or [code]1[/code]. An invalid or duplicate call returns an error without animating or counting. A wrong prediction first previews its class and neighbours, then changes to the ground-truth colour before failing; a correct prediction locks in that query.
 
 [b]No peeking[/b]
 The classifier never sees the ground-truth labels for the queries. The readout shows only [code]CLASSIFIED[/code] and [code]CORRECT PREDICTIONS[/code]. Correct predictions stay hidden as [code]— / 8[/code] until all 8 predictions have been accepted, then the game reveals the truth one query at a time: markers show the true class and highlight any mismatch. [b]You complete the level with 8 / 8 accepted regardless of accuracy.[/b] The final CORRECT PREDICTIONS count is diagnostic feedback, not a pass mark.""",
+	},
+
+	23: {
+		"title": "Probability Bucket · Naive Bayes",
+		"body": """[b]Objective[/b]
+The scene contains 36 labelled training objects placed at fixed positions. Use its probability tools to predict the colour of all 10 query objects with Naive Bayes, then submit each prediction. Valid probability calls briefly dim non-evidence objects and lift the evidence, then return everything to its original place.
+
+[b]The data[/b]
+[code]samples[/code] is a list of 36 dictionaries with keys [code]"color"[/code], [code]"shape"[/code] and [code]"size"[/code]. There are three colours: [code]"red"[/code], [code]"blue"[/code], [code]"yellow"[/code]. Shapes are [code]"triangle"[/code], [code]"square"[/code], [code]"circle"[/code]; sizes are [code]"small"[/code] and [code]"large"[/code]. [code]queries[/code] is a list of 10 dictionaries with only [code]"shape"[/code] and [code]"size"[/code]. Its true colour is withheld. The training objects are grouped on the left. The queries are the numbered grey silhouettes on the right: odd-numbered (small) queries form the far-right column and even-numbered (large) queries form the column beside them. Their shapes and sizes give you the features; grey hides the colour class. Read the counts from [code]samples[/code]; do not hard-code the probabilities.
+
+[b]Your probability tools[/b]
+[code]robot.prior_probability(color)[/code] returns P(color): the number of training objects with that colour divided by 36. Its colour argument is required.
+
+[code]robot.conditional_probability(color, shape=None, size=None)[/code] returns the likelihood P(evidence | color). Give the candidate colour and [b]exactly one[/b] of [code]shape[/code] or [code]size[/code]. For example:
+• [code]robot.conditional_probability("red", shape="triangle")[/code] = P(triangle | red) = red triangles ÷ all red objects.
+• [code]robot.conditional_probability("red", size="large")[/code] = P(large | red) = large red objects ÷ all red objects.
+The colour is always the condition; the shape or size is the evidence. Passing neither feature or both is an error. An unknown colour or a valid feature value that has no matching objects returns 0.0. These are read-only probability questions, not votes or extra samples.
+
+[b]Naive Bayes[/b]
+For each candidate colour c, calculate:
+[code]score(c) = P(c) × P(shape | c) × P(size | c)[/code]
+using the query's shape and size. Compare the scores for red, blue and yellow. The highest score is your prediction; you do not need to divide by the common evidence probability. You can cache repeated probability calls in a dictionary.
+
+[b]Submit — robot.classify[/b]
+Call [code]robot.classify(query_index, predicted_color)[/code] with query_index from 0 to 9 and predicted_color [code]"red"[/code], [code]"blue"[/code] or [code]"yellow"[/code]. You may classify in any order, but each query accepts only one valid call. An invalid or duplicate call returns an error without counting; a wrong colour fails the run. [code]CLASSIFIED[/code] counts accepted predictions.
+
+[b]Reading the result[/b]
+The objects visibly float or dim to illustrate each probability call. Prior → matching colour floats, other colours dim. Conditional → only objects matching both colour and feature float, other colours dim, same-colour non-matches stay bright in place. Once a call finishes, all colours recover and every lifted object returns to its original position. This scripted animation is illustrative only; probabilities come from the training table.
+
+Complete predictions are still best-effort guesses: after all 10 are accepted the hidden ground truth is revealed. [code]CORRECT PREDICTIONS[/code] stays hidden as [code]— / 10[/code] until then. Two ground-truth colours disagree with the model's highest score; you still complete the demo by submitting the Naive Bayes prediction for every query. An accepted query takes its predicted colour; the final reveal recolours every query with ground truth. Misclassified query pieces receive an exclamation mark next to their number once truth is revealed.""",
 	},
 }
 
